@@ -1,0 +1,8 @@
+/vendor/
+.phpunit.cache/
+.php-cs-fixer.cache
+.DS_Store
+# Données d'exécution du package lui-même (pas du projet consommateur)
+/.agentic/logs/
+/.agentic/backups/
+composer.lock

@@ -1,0 +1,53 @@
+{
+  "id": "release",
+  "name": "Release Readiness",
+  "description": "Préparation de livraison : tests, build, sécurité, dépendances, configuration, documentation, blocages. Ne déploie jamais.",
+  "kind": "release",
+  "schema": 1,
+  "phases": [
+    {
+      "id": "tests",
+      "agent": "qa-engineer",
+      "title": "Tests et build complets",
+      "depends_on": [],
+      "deliverables": [
+        "reports/tests.md"
+      ],
+      "gate": "Contrôles stricts exécutés ; échecs listés sans masquage."
+    },
+    {
+      "id": "security",
+      "agent": "security-engineer",
+      "title": "Sécurité et dépendances",
+      "depends_on": [],
+      "deliverables": [
+        "reports/security.md"
+      ],
+      "gate": "Aucun constat critique ou haut ouvert sans acceptation humaine."
+    },
+    {
+      "id": "ops",
+      "agent": "devops-engineer",
+      "title": "Configuration, migrations, sauvegardes, retour arrière",
+      "depends_on": [],
+      "deliverables": [
+        "reports/devops.md"
+      ],
+      "gate": "Plan de retour arrière et supervision vérifiés."
+    },
+    {
+      "id": "report",
+      "agent": "orchestrator",
+      "title": "Rapport GO / NO-GO",
+      "depends_on": [
+        "tests",
+        "security",
+        "ops"
+      ],
+      "deliverables": [
+        "reports/release-readiness.md"
+      ],
+      "gate": "Décision GO/NO-GO avec preuves ; déploiement réservé à un humain."
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+$autoloads = [
+    __DIR__ . '/../../../autoload.php',   // installé comme dépendance : vendor/vendor-name/agentic-dev/bin
+    __DIR__ . '/../vendor/autoload.php',  // développement du package
+];
+foreach ($autoloads as $autoload) {
+    if (is_file($autoload)) {
+        require $autoload;
+        break;
+    }
+}
+if (!class_exists(\AgenticDev\Console\ApplicationFactory::class)) {
+    fwrite(STDERR, "Autoloader Composer introuvable : exécutez `composer install`.\n");
+    exit(1);
+}
+
+exit(\AgenticDev\Console\ApplicationFactory::standalone()->run());

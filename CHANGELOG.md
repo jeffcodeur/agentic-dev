@@ -1,0 +1,28 @@
+# Changelog
+
+Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) · Versionnement : [SemVer](https://semver.org/lang/fr/).
+
+## [1.0.0] — 2026-12-17
+
+### Ajouté
+- Core indépendant de Laravel, de Symfony et de tout outil d'IA : AgentRegistry, WorkflowEngine, TaskManager, Orchestrator, ProjectAnalyzer, StateManager, BudgetManager, QualityManager, ApprovalManager.
+- Adaptateurs PHP, Laravel et Symfony, détectés automatiquement.
+- Intégrations Claude Code (`CLAUDE.md`, `AGENTS.md`, `.claude/agents|skills|commands`, `settings.json`, hook PreToolUse) et Cursor (`.cursor/rules|agents|commands`, `AGENTS.md`), chacune utilisable seule.
+- 10 agents canoniques et 5 workflows versionnés (feature, bugfix, audit, init, release).
+- Installateur : manifeste, détection de conflits, sauvegardes, `--dry-run`, `--force`, mise à jour préservant les personnalisations, désinstallation sûre.
+- CLI `vendor/bin/agentic` et commandes `php artisan agentic:*` (auto-découverte Laravel).
+- Missions persistantes dans `.agentic/missions/` avec reprise.
+- Tests PHPUnit (unitaires, intégration, sécurité), PHPStan niveau 6, PHP-CS-Fixer, CI GitHub Actions.
+
+### Corrigé pendant la validation finale
+- **Garde de délégation** : tout prompt de plus de 15 caractères valait « justification » du modèle premium ; seule la ligne `MODEL-JUSTIFICATION:` compte désormais (constaté dans une session Claude Code réelle).
+- **Hook Claude Code** : l'outil de délégation s'appelle `Agent` (et non seulement `Task`) dans Claude Code 2.1.x ; le matcher couvre les deux.
+- **Hook** : `sudo rm -rf`, `/bin/rm -rf`, `bash -c "rm -rf …"`, lecture de `.env` via `php -r`/`python`/`node` désormais bloqués ; `curl | sh` et `chmod 777` demandent une approbation.
+- **Secrets** : jetons et `password=…` masqués dans résumés de tâche, décisions et descriptions de mission ; `config set` refuse les valeurs ressemblant à un secret.
+- `resume` liste les tâches déjà terminées.
+- Contrainte `symfony/console` : Laravel 13 impose la v8 ; `Application::add()` supprimé en Symfony 8.
+- Clés de configuration par défaut inutilisées retirées.
+
+### Compatibilité
+- PHP ≥ 8.2 ; `symfony/console` et `symfony/process` 6.4 à 8.x (Laravel 13 impose Symfony 8). Matrice : `docs/COMPATIBILITY.md`.
+- CI : matrice PHP 8.2/8.3/8.4 × Console 6.4/7/8, dépendances minimales, smoke Laravel 11/12/13 (écrite, non encore exécutée sur GitHub).

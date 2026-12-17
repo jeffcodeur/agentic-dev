@@ -1,0 +1,121 @@
+{
+  "schema": 1,
+  "command_rules": [
+    {
+      "id": "recursive-delete",
+      "decision": "deny",
+      "pattern": "(?<![\\w.-])rm(?=\\s)(?=[^;&|\\n]*\\s(?:-\\S*[rR]|--recursive))(?=[^;&|\\n]*\\s(?:-\\S*f|--force))",
+      "reason": "Suppression récursive forcée bloquée."
+    },
+    {
+      "id": "force-push",
+      "decision": "deny",
+      "pattern": "\\bgit\\s+push\\b[^\\n;&|]*(\\s--force\\b|\\s-f\\b)",
+      "reason": "Force push bloqué."
+    },
+    {
+      "id": "destructive-db",
+      "decision": "deny",
+      "pattern": "\\bmigrate:(fresh|refresh|reset)\\b|\\bdb:wipe\\b|\\bDROP\\s+(DATABASE|SCHEMA)\\b|\\bdoctrine:(database|schema):(drop)\\b|\\bTRUNCATE\\s+TABLE\\b",
+      "reason": "Opération destructive sur la base : approbation humaine requise."
+    },
+    {
+      "id": "read-secrets",
+      "decision": "deny",
+      "pattern": "\\b(cat|less|more|head|tail|grep|rg|sed|awk|source|cp|mv|base64|strings|xxd|open|php|python3?|node|ruby|perl|xargs)\\b[^|;&\\n]*(?<![\\w-])\\.env(?!\\.example)(?![\\w-])",
+      "reason": "Lecture ou copie de secrets d'environnement bloquée."
+    },
+    {
+      "id": "infra-destroy",
+      "decision": "deny",
+      "pattern": "\\bterraform\\s+destroy\\b|\\bkubectl\\s+delete\\s+(namespace|ns)\\b",
+      "reason": "Destruction d'infrastructure bloquée."
+    },
+    {
+      "id": "production",
+      "decision": "deny",
+      "pattern": "\\b(prod|production)\\b.{0,50}\\b(deploy|migrate|artisan|console|kubectl|terraform)\\b|\\b(deploy|migrate)\\b.{0,50}\\b(prod|production)\\b",
+      "reason": "Opérations de production réservées à un processus humain."
+    },
+    {
+      "id": "repo-admin",
+      "decision": "deny",
+      "pattern": "\\b(gh\\s+repo\\s+edit|gh\\s+secret\\s+set|git\\s+config\\s+--global)\\b",
+      "reason": "Permissions du dépôt, secrets et configuration Git globale : humain requis."
+    },
+    {
+      "id": "db-change",
+      "decision": "ask",
+      "pattern": "\\bartisan\\s+(migrate|db:seed)\\b|\\bdoctrine:migrations:migrate\\b",
+      "reason": "Modifie une base de données."
+    },
+    {
+      "id": "dependencies",
+      "decision": "ask",
+      "pattern": "\\bcomposer\\s+(require|remove|update|install)\\b|\\bnpm\\s+(install|i|ci|uninstall|update)\\b|\\b(pnpm|yarn)\\s+(add|install|remove)\\b",
+      "reason": "Modifie les dépendances installées."
+    },
+    {
+      "id": "merge-main",
+      "decision": "ask",
+      "pattern": "\\bgit\\s+merge\\b|\\bgh\\s+pr\\s+merge\\b|\\bgit\\s+push\\b[^\\n;&|]*\\b(main|master)\\b",
+      "reason": "Fusion vers la branche principale : approbation requise."
+    },
+    {
+      "id": "lose-work",
+      "decision": "ask",
+      "pattern": "\\bgit\\s+(reset\\s+--hard|clean\\s+-)",
+      "reason": "Du travail non commité pourrait être perdu."
+    },
+    {
+      "id": "deploy",
+      "decision": "ask",
+      "pattern": "\\bdeploy\\b",
+      "reason": "Un déploiement exige une approbation."
+    },
+    {
+      "id": "approve-command",
+      "decision": "ask",
+      "pattern": "\\bagentic(:approve|\\s+approve)\\b",
+      "reason": "Seul un humain peut accorder une approbation."
+    },
+    {
+      "id": "real-payment",
+      "decision": "ask",
+      "pattern": "\\b(stripe|paypal|mobile-?money|orange-?money|wave)\\b.{0,40}\\b(live|prod|charge|payout)\\b",
+      "reason": "Opération financière réelle : approbation requise."
+    },
+    {
+      "id": "pipe-to-shell",
+      "decision": "ask",
+      "pattern": "\\b(curl|wget)\\b[^|;&\\n]*\\|\\s*(sudo\\s+)?(ba|z|da)?sh\\b",
+      "reason": "Exécution d'un script téléchargé : approbation humaine requise."
+    },
+    {
+      "id": "wide-chmod",
+      "decision": "ask",
+      "pattern": "\\bchmod\\s+(-\\S+\\s+)*0?777\\b",
+      "reason": "Permissions 777 : approbation humaine requise."
+    }
+  ],
+  "path_rules": [
+    {
+      "id": "env-files",
+      "decision": "ask",
+      "pattern": "^\\.env($|\\.(?!example$))",
+      "reason": "Fichier de secrets d'environnement."
+    },
+    {
+      "id": "ci",
+      "decision": "ask",
+      "pattern": "^\\.github/workflows/",
+      "reason": "Pipeline CI/CD."
+    },
+    {
+      "id": "agent-config",
+      "decision": "ask",
+      "pattern": "^\\.claude/(settings|hooks/)|^\\.agentic/(manifest|approvals)",
+      "reason": "Configuration de sécurité de l'outillage agentique."
+    }
+  ]
+}

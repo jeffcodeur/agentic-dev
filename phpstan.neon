@@ -1,0 +1,16 @@
+parameters:
+    level: 6
+    paths:
+        - src
+    excludePaths:
+        # Dépend de laravel/framework, volontairement absent des dépendances du Core.
+        - src/Providers
+    reportUnmatchedIgnoredErrors: false
+    ignoreErrors:
+        # Compatibilité Symfony 6.4 (add) → 8 (addCommand) : le test dépend de la version installée.
+        -
+            identifier: function.alreadyNarrowedType
+            path: src/Console/ApplicationFactory.php
+        -
+            identifier: method.notFound
+            path: src/Console/ApplicationFactory.php

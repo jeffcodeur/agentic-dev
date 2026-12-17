@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "default_tier": "standard",
+  "models": {
+    "claude": {
+      "economy": "haiku",
+      "standard": "sonnet",
+      "premium": "opus"
+    },
+    "cursor": {
+      "economy": "inherit",
+      "standard": "inherit",
+      "premium": "inherit"
+    }
+  },
+  "premium_patterns": [
+    "opus",
+    "fable"
+  ],
+  "require_model_justification": true,
+  "max_parallel_developers": 2,
+  "max_correction_cycles": 3,
+  "soft_delegation_limit": 6,
+  "log_retention_days": 30,
+  "full_audit_on_each_change": false
+}

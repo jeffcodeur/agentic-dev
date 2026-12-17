@@ -1,0 +1,70 @@
+{
+  "id": "audit",
+  "name": "Existing Project Audit",
+  "description": "Audit en lecture seule d'un projet existant : code, dépendances, sécurité, tests, architecture, dette.",
+  "kind": "audit",
+  "schema": 1,
+  "phases": [
+    {
+      "id": "inventory",
+      "agent": "project-auditor",
+      "title": "Inventaire : structure, outils, dépendances, tests",
+      "depends_on": [],
+      "deliverables": [
+        "reports/inventory.md"
+      ],
+      "gate": "Faits vérifiés par commande ou lecture."
+    },
+    {
+      "id": "security",
+      "agent": "security-engineer",
+      "title": "Analyse de sécurité et dépendances",
+      "depends_on": [
+        "inventory"
+      ],
+      "deliverables": [
+        "reports/security.md"
+      ],
+      "gate": "Constats classés avec preuves."
+    },
+    {
+      "id": "tests",
+      "agent": "qa-engineer",
+      "title": "Analyse des tests et de la couverture",
+      "depends_on": [
+        "inventory"
+      ],
+      "deliverables": [
+        "reports/tests.md"
+      ],
+      "gate": "Base de tests exécutée ; échecs préexistants listés."
+    },
+    {
+      "id": "architecture",
+      "agent": "software-architect",
+      "title": "Analyse de l'architecture",
+      "depends_on": [
+        "inventory"
+      ],
+      "deliverables": [
+        "reports/architecture.md"
+      ],
+      "gate": "Forces, dette et risques d'architecture."
+    },
+    {
+      "id": "debt",
+      "agent": "orchestrator",
+      "title": "Rapport de dette technique et plan d'amélioration",
+      "depends_on": [
+        "security",
+        "tests",
+        "architecture"
+      ],
+      "deliverables": [
+        "reports/debt.md",
+        "reports/improvement-plan.md"
+      ],
+      "gate": "Plan priorisé ; faits, hypothèses et inconnues séparés."
+    }
+  ]
+}

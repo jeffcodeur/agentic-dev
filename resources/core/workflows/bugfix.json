@@ -1,0 +1,67 @@
+{
+  "id": "bugfix",
+  "name": "Bug Fix Workflow",
+  "description": "Correction : reproduction, cause, zone affectée, correction, régression, revue.",
+  "kind": "bugfix",
+  "schema": 1,
+  "phases": [
+    {
+      "id": "reproduce",
+      "agent": "qa-engineer",
+      "title": "Reproduire le défaut par un test qui échoue",
+      "depends_on": [],
+      "deliverables": [
+        "Test de reproduction"
+      ],
+      "gate": "Le test échoue pour la bonne raison."
+    },
+    {
+      "id": "diagnose",
+      "agent": "backend-engineer",
+      "title": "Analyse de cause et zone affectée (lecture seule)",
+      "depends_on": [
+        "reproduce"
+      ],
+      "deliverables": [
+        "reports/diagnosis.md"
+      ],
+      "gate": "Cause racine identifiée avec fichier:ligne ; périmètre d'impact listé."
+    },
+    {
+      "id": "fix",
+      "agent": "backend-engineer",
+      "title": "Correction minimale",
+      "depends_on": [
+        "diagnose"
+      ],
+      "deliverables": [
+        "Code"
+      ],
+      "gate": "Le test de reproduction passe ; aucun autre test ne régresse."
+    },
+    {
+      "id": "regression",
+      "agent": "qa-engineer",
+      "title": "Tests de régression",
+      "depends_on": [
+        "fix"
+      ],
+      "deliverables": [
+        "Tests"
+      ],
+      "gate": "Régression couverte ; suite pertinente verte."
+    },
+    {
+      "id": "review",
+      "agent": "code-reviewer",
+      "title": "Revue du correctif",
+      "depends_on": [
+        "regression"
+      ],
+      "deliverables": [
+        "reports/review.md"
+      ],
+      "gate": "Aucun point bloquant ouvert."
+    }
+  ]
+}

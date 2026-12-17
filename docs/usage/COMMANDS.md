@@ -1,0 +1,26 @@
+# Commandes
+
+Forme standalone : `vendor/bin/agentic <cmd>`. Forme Laravel : `php artisan agentic:<cmd>`. Toutes acceptent `--project=<dossier>` (ou la variable `AGENTIC_PROJECT`). Sans option, le projet est trouvé en remontant jusqu'à `.agentic/`, sinon `composer.json`.
+
+**Aucune commande ne pilote Claude Code ni Cursor et aucune ne lance de modèle.** Elles créent des fichiers et affichent quoi lancer.
+
+| Commande | Rôle | Options |
+|---|---|---|
+| `install` | Installe les fichiers | `-i claude|cursor|all`, `--dry-run`, `--force` |
+| `update` | Met à jour en préservant vos fichiers | `--dry-run`, `--force` |
+| `uninstall` | Retire ce que le package a installé | `--dry-run`, `--force`, `--purge-state`, `-y` |
+| `doctor` | Diagnostic : PHP, pile, manifeste, fichiers, outils (`claude`, `cursor` facultatifs) | — |
+| `feature "<desc>"` | Mission de fonctionnalité | `--light --justification="…"`, `--no-backend`, `--no-frontend`, `--security` |
+| `bugfix "<desc>"` | Mission de correction | idem |
+| `audit` | Mission d'audit en lecture seule | — |
+| `init` | Cartographie d'un projet | — |
+| `release` | Préparation de release | — |
+| `status` | Missions, avancement, prochaine action | `--json` |
+| `resume [id]` | Tâches restantes (défaut : dernière mission active) | — |
+| `task <mission> <tâche>` | Rapporte l'état d'une tâche (utilisé par les agents) | `--status=in_progress|done|failed|blocked|skipped|unblock`, `--summary` (obligatoire sauf `in_progress`) |
+| `check` | Lance les contrôles qualité déclarés | `--only=<id>`, `--list` |
+| `approve` | `list`, `request`, `grant <id> --by=<nom>`, `deny <id> --by=<nom>` | `--mission` |
+| `config [get|set] [clé] [valeur-json]` | Lit/modifie `.agentic/config.json` ; refuse les clés contenant token, secret, password, api_key, credential | — |
+| `hook:pretool` | Interne : hook Claude Code (lit du JSON sur stdin) | — |
+
+Codes de sortie : `0` succès ; `1` erreur ou conflit.

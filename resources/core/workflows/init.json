@@ -1,0 +1,57 @@
+{
+  "id": "init",
+  "name": "Project Initialization",
+  "description": "Nouveau projet : détection, analyse, cadrage métier, architecture, roadmap, suivi.",
+  "kind": "init",
+  "schema": 1,
+  "phases": [
+    {
+      "id": "detection",
+      "agent": "project-auditor",
+      "title": "Détection de l'environnement et des outils",
+      "depends_on": [],
+      "deliverables": [
+        "reports/detection.md"
+      ],
+      "gate": "Langage, framework, outils de qualité identifiés."
+    },
+    {
+      "id": "scoping",
+      "agent": "business-analyst",
+      "title": "Cadrage métier : vision, PRD, backlog",
+      "depends_on": [
+        "detection"
+      ],
+      "deliverables": [
+        "PRODUCT_VISION.md",
+        "PRD.md",
+        "PRODUCT_BACKLOG.md"
+      ],
+      "gate": "Vision et backlog initial ; inconnues listées."
+    },
+    {
+      "id": "architecture",
+      "agent": "software-architect",
+      "title": "Architecture cible",
+      "depends_on": [
+        "scoping"
+      ],
+      "deliverables": [
+        "DESIGN.md"
+      ],
+      "gate": "Choix techniques justifiés."
+    },
+    {
+      "id": "roadmap",
+      "agent": "orchestrator",
+      "title": "Roadmap et initialisation du suivi",
+      "depends_on": [
+        "architecture"
+      ],
+      "deliverables": [
+        "ROADMAP.md"
+      ],
+      "gate": "Roadmap par lots avec critères de sortie."
+    }
+  ]
+}
