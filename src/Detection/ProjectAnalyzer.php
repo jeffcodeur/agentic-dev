@@ -5,15 +5,10 @@ declare(strict_types=1);
 namespace AgenticDev\Detection;
 
 use AgenticDev\Adapters\AdapterRegistry;
+use AgenticDev\Core\Security\SecurityRisk;
 
 final class ProjectAnalyzer
 {
-    private const SENSITIVE_KEYWORDS = [
-        'auth', 'login', 'mot de passe', 'password', 'permission', 'role', 'rôle', 'token', 'paiement', 'payment', 'pay',
-        'wallet', 'portefeuille', 'upload', 'fichier', 'secret', 'kyc', 'personnel', 'privacy', 'rgpd', 'gdpr', 'api key',
-        'webhook', 'otp', '2fa', 'session', 'oauth', 'sso', 'admin', 'sms', 'email', 'e-mail',
-    ];
-
     public function __construct(private readonly AdapterRegistry $adapters)
     {
     }
@@ -62,16 +57,10 @@ final class ProjectAnalyzer
         return $found;
     }
 
+    /** Vrai si la description révèle un risque ou laisse un doute (voir SecurityRisk : l'incertitude n'est pas une absence de risque). */
     public static function looksSecuritySensitive(string $description): bool
     {
-        $text = mb_strtolower($description);
-        foreach (self::SENSITIVE_KEYWORDS as $keyword) {
-            if (preg_match('/(?<![\p{L}])' . preg_quote($keyword, '/') . '/u', $text) === 1) {
-                return true;
-            }
-        }
-
-        return false;
+        return (new SecurityRisk())->assess(['description' => $description])->demandsSecurity();
     }
 
     private static function which(string $binary): ?string
