@@ -13,7 +13,10 @@
       "deliverables": [
         "reports/tests.md"
       ],
-      "gate": "Contrôles stricts exécutés ; échecs listés sans masquage."
+      "gate": "Contrôles stricts exécutés ; échecs listés sans masquage.",
+      "requires": [
+        "deliverables"
+      ]
     },
     {
       "id": "security",
@@ -23,7 +26,10 @@
       "deliverables": [
         "reports/security.md"
       ],
-      "gate": "Aucun constat critique ou haut ouvert sans acceptation humaine."
+      "gate": "Aucun constat critique ou haut ouvert sans acceptation humaine.",
+      "requires": [
+        "deliverables"
+      ]
     },
     {
       "id": "ops",
@@ -33,7 +39,10 @@
       "deliverables": [
         "reports/devops.md"
       ],
-      "gate": "Plan de retour arrière et supervision vérifiés."
+      "gate": "Plan de retour arrière et supervision vérifiés.",
+      "requires": [
+        "deliverables"
+      ]
     },
     {
       "id": "report",
@@ -47,7 +56,10 @@
       "deliverables": [
         "reports/release-readiness.md"
       ],
-      "gate": "Décision GO/NO-GO avec preuves ; déploiement réservé à un humain."
+      "gate": "Décision GO/NO-GO avec preuves ; déploiement réservé à un humain.",
+      "requires": [
+        "deliverables"
+      ]
     }
   ]
 }

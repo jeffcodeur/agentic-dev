@@ -6,16 +6,18 @@ namespace AgenticDev\Core\Orchestration;
 
 use AgenticDev\Core\Agents\AgentRegistry;
 use AgenticDev\Core\Budget\BudgetManager;
+use AgenticDev\Core\Evidence\CompletionGate;
 use AgenticDev\Core\State\MissionState;
 use AgenticDev\Core\State\StateManager;
 use AgenticDev\Core\Tasks\Task;
 use AgenticDev\Core\Tasks\TaskManager;
 use AgenticDev\Core\Workflow\Workflow;
 use AgenticDev\Core\Workflow\WorkflowEngine;
-use AgenticDev\Support\Redactor;
 use AgenticDev\Detection\ProjectAnalysis;
 use AgenticDev\Detection\ProjectAnalyzer;
 use AgenticDev\Support\Clock;
+use AgenticDev\Support\GitState;
+use AgenticDev\Support\Redactor;
 
 /**
  * Pilote une mission : transforme un workflow en tâches, calcule les prochaines actions
@@ -33,6 +35,8 @@ final class Orchestrator
         private readonly AgentRegistry $agents,
         private readonly BudgetManager $budget,
         private readonly ProjectAnalysis $analysis,
+        private readonly ?CompletionGate $gate = null,
+        private readonly ?GitState $git = null,
     ) {
     }
 
@@ -73,6 +77,8 @@ final class Orchestrator
             updatedAt: $now,
             flags: $flags,
             options: ['light' => $light],
+            baseRef: $this->git?->head(),
+            baseDirty: $this->git?->isDirty() ?? false,
         );
         $tasks = $this->buildTasks($workflow, $flags, $light, $justification);
         $this->state->create($mission, $tasks, $this->renderBrief($mission, $workflow));
@@ -120,12 +126,19 @@ final class Orchestrator
         return $task;
     }
 
-    /** Enregistre le résultat d'une tâche : done | failed | blocked | skipped. */
-    public function report(string $missionId, string $taskId, string $status, string $summary): Task
+    /**
+     * Enregistre le résultat d'une tâche : done | failed | blocked | skipped.
+     *
+     * Une phase qui exige des preuves (`requires`) ne se clôture (done) qu'avec des contrôles qualité verts et frais
+     * et ses livrables ; elle ne peut pas non plus être « skipped » à la main. Une dérogation écrite ($waiver, ≥ 10
+     * caractères) lève l'exigence ; elle est tracée dans decisions.md et dans le résultat de la tâche.
+     */
+    public function report(string $missionId, string $taskId, string $status, string $summary, string $waiver = ''): Task
     {
         $mission = $this->state->load($missionId);
         $tasks = $this->tasks($missionId);
         $summary = Redactor::redact(trim($summary));
+        $summary = $this->applyEvidenceRule($missionId, $tasks->get($taskId), $status, $summary, Redactor::redact(trim($waiver)));
         match ($status) {
             Task::DONE => $tasks->complete($taskId, $summary),
             Task::FAILED => $tasks->fail($taskId, $summary),
@@ -137,6 +150,29 @@ final class Orchestrator
         $this->refresh($mission, $tasks);
 
         return $tasks->get($taskId);
+    }
+
+    /** Retourne le résumé à enregistrer, ou lève si les preuves exigées manquent sans dérogation. */
+    private function applyEvidenceRule(string $missionId, Task $task, string $status, string $summary, string $waiver): string
+    {
+        if ($this->gate === null || $task->requires === [] || !in_array($status, [Task::DONE, Task::SKIPPED], true)) {
+            return $summary;
+        }
+        $missing = $status === Task::DONE
+            ? $this->gate->missing($missionId, $task)
+            : ['une phase qui exige des preuves ne peut pas être ignorée sans dérogation'];
+        if ($missing === []) {
+            return $summary;
+        }
+        if ($waiver === '') {
+            throw new \DomainException(sprintf("Clôture de « %s » refusée, preuves manquantes :\n- %s\nOu bien fournissez --waive \"raison\" (≥ 10 caractères, tracée dans decisions.md).", $task->id, implode("\n- ", $missing)));
+        }
+        if (mb_strlen($waiver) < 10) {
+            throw new \InvalidArgumentException('La dérogation exige une raison écrite (≥ 10 caractères).');
+        }
+        $this->state->appendDecision($missionId, "Dérogation aux preuves pour « {$task->id} » ({$status}) : {$waiver}. Manquait : " . implode(' ; ', $missing));
+
+        return '[dérogation aux preuves] ' . $summary;
     }
 
     public function unblock(string $missionId, string $taskId, string $reason): void
@@ -260,6 +296,7 @@ final class Orchestrator
                 acceptance: $phase->gate === '' ? [] : [$phase->gate],
                 deliverables: $phase->deliverables,
                 developer: $this->agents->get($phase->agent)->developer,
+                requires: $phase->requires,
             );
             if (!$this->workflows->isApplicable($phase, $flags)) {
                 $task->status = Task::SKIPPED;
@@ -311,6 +348,7 @@ final class Orchestrator
         $lines = ["# Brief — {$mission->id}", '', "**Workflow** : {$workflow->name} (`{$workflow->id}`)", '', '## Objectif', '', $mission->description, '', '## Contexte projet', ''];
         $lines[] = '- Langage : ' . $this->analysis->language . ($this->analysis->framework !== null ? ' / ' . $this->analysis->framework : '');
         $lines[] = '- Adaptateurs : ' . implode(', ', $this->analysis->adapterIds());
+        $lines[] = '- Référence Git de départ : ' . ($mission->baseRef ?? 'aucune (pas de dépôt ou aucun commit)') . ($mission->baseDirty ? ' — arbre de travail NON propre au départ : les modifications préexistantes ne font pas partie de cette mission' : '');
         $lines[] = '- Drapeaux : ' . implode(', ', array_map(static fn (string $k, bool $v): string => $k . '=' . ($v ? 'oui' : 'non'), array_keys($mission->flags), $mission->flags));
         $lines[] = '';
         $lines[] = '## Phases';

@@ -34,6 +34,8 @@ final class MissionState
         public array $blockers = [],
         public string $nextAction = '',
         public array $history = [],
+        public ?string $baseRef = null,
+        public bool $baseDirty = false,
     ) {
     }
 
@@ -64,6 +66,8 @@ final class MissionState
             'blockers' => $this->blockers,
             'next_action' => $this->nextAction,
             'history' => $this->history,
+            'base_ref' => $this->baseRef,
+            'base_dirty' => $this->baseDirty,
         ];
     }
 
@@ -85,6 +89,8 @@ final class MissionState
             blockers: array_values(array_map('strval', (array) ($d['blockers'] ?? []))),
             nextAction: (string) ($d['next_action'] ?? ''),
             history: array_values((array) ($d['history'] ?? [])),
+            baseRef: isset($d['base_ref']) ? (string) $d['base_ref'] : null,
+            baseDirty: (bool) ($d['base_dirty'] ?? false),
         );
     }
 }

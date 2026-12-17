@@ -19,6 +19,7 @@ final class Task
      * @param list<string> $dependsOn
      * @param list<string> $acceptance
      * @param list<string> $deliverables
+     * @param list<string> $requires     preuves exigées pour clôturer (checks | deliverables)
      */
     public function __construct(
         public string $id,
@@ -34,6 +35,7 @@ final class Task
         public ?string $startedAt = null,
         public ?string $finishedAt = null,
         public bool $developer = false,
+        public array $requires = [],
     ) {
     }
 
@@ -59,6 +61,7 @@ final class Task
             'started_at' => $this->startedAt,
             'finished_at' => $this->finishedAt,
             'developer' => $this->developer,
+            'requires' => $this->requires,
         ];
     }
 
@@ -79,6 +82,7 @@ final class Task
             startedAt: isset($d['started_at']) ? (string) $d['started_at'] : null,
             finishedAt: isset($d['finished_at']) ? (string) $d['finished_at'] : null,
             developer: (bool) ($d['developer'] ?? false),
+            requires: array_values(array_map('strval', (array) ($d['requires'] ?? []))),
         );
     }
 }

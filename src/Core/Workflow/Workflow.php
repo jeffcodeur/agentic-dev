@@ -44,10 +44,30 @@ final class Workflow
                 when: isset($p['when']) ? (string) $p['when'] : null,
                 deliverables: array_values(array_map('strval', (array) ($p['deliverables'] ?? []))),
                 gate: (string) ($p['gate'] ?? ''),
+                requires: self::parseRequires((string) $data['id'], (string) $p['id'], (array) ($p['requires'] ?? [])),
             );
         }
 
         return new self((string) $data['id'], (string) $data['name'], (string) ($data['description'] ?? ''), (string) ($data['kind'] ?? $data['id']), $phases);
+    }
+
+    public const REQUIREMENTS = ['checks', 'deliverables'];
+
+    /**
+     * @param array<int, mixed> $raw
+     *
+     * @return list<string>
+     */
+    private static function parseRequires(string $workflow, string $phase, array $raw): array
+    {
+        $requires = array_values(array_unique(array_map('strval', $raw)));
+        foreach ($requires as $r) {
+            if (!in_array($r, self::REQUIREMENTS, true)) {
+                throw new \InvalidArgumentException("Workflow {$workflow}, phase {$phase} : preuve exigée inconnue « {$r} » (" . implode(', ', self::REQUIREMENTS) . ').');
+            }
+        }
+
+        return $requires;
     }
 
     /** @return array<string, Phase> */

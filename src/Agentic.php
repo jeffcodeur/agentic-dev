@@ -9,6 +9,8 @@ use AgenticDev\Core\Agents\AgentRegistry;
 use AgenticDev\Core\Approval\ApprovalManager;
 use AgenticDev\Core\Budget\BudgetManager;
 use AgenticDev\Core\Budget\BudgetPolicy;
+use AgenticDev\Core\Evidence\CompletionGate;
+use AgenticDev\Core\Evidence\EvidenceStore;
 use AgenticDev\Core\Orchestration\Orchestrator;
 use AgenticDev\Core\Quality\QualityManager;
 use AgenticDev\Core\State\StateManager;
@@ -19,6 +21,7 @@ use AgenticDev\Detection\ProjectContext;
 use AgenticDev\Installation\Installer;
 use AgenticDev\Integrations\IntegrationContext;
 use AgenticDev\Integrations\IntegrationRegistry;
+use AgenticDev\Support\GitState;
 use AgenticDev\Support\Json;
 
 /** Point d'assemblage : relie le Core, les adaptateurs et un projet donné. */
@@ -120,7 +123,22 @@ final class Agentic
 
     public function orchestrator(): Orchestrator
     {
-        return new Orchestrator($this->state(), $this->workflows(), $this->agents(), $this->budget(), $this->analysis());
+        return new Orchestrator($this->state(), $this->workflows(), $this->agents(), $this->budget(), $this->analysis(), $this->completionGate(), $this->git());
+    }
+
+    public function git(): GitState
+    {
+        return new GitState($this->project->root);
+    }
+
+    public function evidence(): EvidenceStore
+    {
+        return new EvidenceStore($this->state());
+    }
+
+    public function completionGate(): CompletionGate
+    {
+        return new CompletionGate($this->evidence(), $this->git(), $this->state());
     }
 
     public function integrations(): IntegrationRegistry

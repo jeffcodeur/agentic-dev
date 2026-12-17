@@ -25,7 +25,10 @@
       "deliverables": [
         "reports/diagnosis.md"
       ],
-      "gate": "Cause racine identifiée avec fichier:ligne ; périmètre d'impact listé."
+      "gate": "Cause racine identifiée avec fichier:ligne ; périmètre d'impact listé.",
+      "requires": [
+        "deliverables"
+      ]
     },
     {
       "id": "fix",
@@ -37,7 +40,10 @@
       "deliverables": [
         "Code"
       ],
-      "gate": "Le test de reproduction passe ; aucun autre test ne régresse."
+      "gate": "Le test de reproduction passe ; aucun autre test ne régresse.",
+      "requires": [
+        "checks"
+      ]
     },
     {
       "id": "regression",
@@ -49,7 +55,10 @@
       "deliverables": [
         "Tests"
       ],
-      "gate": "Régression couverte ; suite pertinente verte."
+      "gate": "Régression couverte ; suite pertinente verte.",
+      "requires": [
+        "checks"
+      ]
     },
     {
       "id": "review",
@@ -61,7 +70,10 @@
       "deliverables": [
         "reports/review.md"
       ],
-      "gate": "Aucun point bloquant ouvert."
+      "gate": "Aucun point bloquant ouvert.",
+      "requires": [
+        "deliverables"
+      ]
     }
   ]
 }

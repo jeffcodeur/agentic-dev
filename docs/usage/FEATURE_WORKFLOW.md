@@ -32,6 +32,21 @@ Une phase non applicable est marquée `skipped` avec sa raison.
 
 Même principe : ouvrez le projet, choisissez l'agent depuis `.cursor/agents/` ou la commande `/agentic-feature`. Voir la réserve de format dans [INTEGRATION_SYSTEM](../architecture/INTEGRATION_SYSTEM.md).
 
+## Preuves exigées pour clôturer
+
+Chaque phase peut déclarer `requires` dans son workflow JSON :
+
+| Valeur | Condition pour `task … --status=done` |
+|---|---|
+| `checks` | Un `vendor/bin/agentic verify <mission> <tâche>` récent, **sans échec**, avec **au moins un contrôle réellement exécuté** (tout « skipped » ne compte pas), et portant sur le **code actuel** (empreinte Git ; hors Git : postérieur au démarrage de la tâche) |
+| `deliverables` | Chaque livrable `.md` déclaré (ex. `reports/qa.md`) existe, non vide, dans le dossier de la mission |
+
+Phases concernées : feature (`backend`, `frontend`, `qa`, `final` : checks ; `qa`, `security`, `review`, `final` : livrables), bugfix (`fix`, `regression` : checks ; `diagnose`, `review` : livrables), audit et release (rapports).
+Une phase à preuves ne peut pas non plus être `skipped` à la main. Sans preuves, la clôture est refusée avec la marche à suivre ; `--waive "raison"` (≥ 10 caractères) lève l'exigence et la trace dans `decisions.md`.
+Les phases d'analyse/architecture/planification ne sont pas contrôlées en 1.x (les noms de livrables réels varient) ; les missions créées avant cette fonction ne sont pas bloquées.
+
+La mission mémorise aussi la **référence Git de départ** (`base_ref`) et si l'arbre était propre : elle figure dans `brief.md` pour que la revue compare au bon point (`git diff <réf>`).
+
 ## Garde-fous
 
 - Au plus 2 développeurs en parallèle (`budget.max_parallel_developers`).

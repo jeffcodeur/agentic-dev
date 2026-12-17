@@ -22,7 +22,8 @@ final class TaskCommand extends AgenticCommand
             ->addArgument('mission', InputArgument::REQUIRED, 'Identifiant de mission')
             ->addArgument('task', InputArgument::REQUIRED, 'Identifiant de tâche (phase)')
             ->addOption('status', 's', InputOption::VALUE_REQUIRED, 'in_progress | done | failed | blocked | skipped | unblock')
-            ->addOption('summary', null, InputOption::VALUE_REQUIRED, 'Résumé vérifiable (obligatoire sauf in_progress) — sans secrets');
+            ->addOption('summary', null, InputOption::VALUE_REQUIRED, 'Résumé vérifiable (obligatoire sauf in_progress) — sans secrets')
+            ->addOption('waive', null, InputOption::VALUE_REQUIRED, 'Dérogation écrite (≥ 10 caractères) quand les preuves exigées manquent ; tracée dans decisions.md');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -53,7 +54,7 @@ final class TaskCommand extends AgenticCommand
             } elseif ($status === 'unblock') {
                 $orchestrator->unblock($mission, $taskId, $summary);
             } else {
-                $task = $orchestrator->report($mission, $taskId, $status, $summary);
+                $task = $orchestrator->report($mission, $taskId, $status, $summary, (string) ($input->getOption('waive') ?? ''));
                 if ($task->status === Task::BLOCKED && $status === Task::FAILED) {
                     $io->warning("« {$taskId} » est bloquée après {$task->attempts} cycles de correction : décision humaine requise.");
                 }

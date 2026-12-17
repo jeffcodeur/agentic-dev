@@ -90,6 +90,9 @@ final class ClaudeCodeIntegration implements Integration
             if ($p->gate !== '') {
                 $lines[] = "   - Porte de sortie : {$p->gate}";
             }
+            if ($p->requires !== []) {
+                $lines[] = '   - Preuves exigées pour clôturer : ' . implode(', ', $p->requires) . ' (`vendor/bin/agentic verify`)';
+            }
         }
         $lines[] = '';
         $lines[] = "Démarrer : `vendor/bin/agentic {$wf->kind} \"<description>\"`. Mettre à jour : `vendor/bin/agentic task <mission> <phase> --status … --summary \"…\"`. Reprendre : `vendor/bin/agentic resume`.";

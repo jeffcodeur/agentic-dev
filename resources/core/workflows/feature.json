@@ -53,6 +53,9 @@
         "Code et tests"
       ],
       "gate": "Tests backend verts ; contrôles qualité sans régression.",
+      "requires": [
+        "checks"
+      ],
       "when": "has_backend"
     },
     {
@@ -66,6 +69,9 @@
         "Code et tests"
       ],
       "gate": "Tests et build frontend sans régression ; états gérés.",
+      "requires": [
+        "checks"
+      ],
       "when": "has_frontend"
     },
     {
@@ -79,7 +85,11 @@
       "deliverables": [
         "reports/qa.md"
       ],
-      "gate": "Chaque critère d'acceptation relié à une preuve exécutée."
+      "gate": "Chaque critère d'acceptation relié à une preuve exécutée.",
+      "requires": [
+        "checks",
+        "deliverables"
+      ]
     },
     {
       "id": "security",
@@ -92,6 +102,9 @@
         "reports/security.md"
       ],
       "gate": "Aucun constat critique ou haut non traité.",
+      "requires": [
+        "deliverables"
+      ],
       "when": "security_sensitive"
     },
     {
@@ -105,7 +118,10 @@
       "deliverables": [
         "reports/review.md"
       ],
-      "gate": "Aucun point bloquant ouvert."
+      "gate": "Aucun point bloquant ouvert.",
+      "requires": [
+        "deliverables"
+      ]
     },
     {
       "id": "final",
@@ -117,7 +133,11 @@
       "deliverables": [
         "reports/final.md"
       ],
-      "gate": "Tous les critères atteints, preuves consignées, approbations humaines obtenues."
+      "gate": "Tous les critères atteints, preuves consignées, approbations humaines obtenues.",
+      "requires": [
+        "checks",
+        "deliverables"
+      ]
     }
   ]
 }

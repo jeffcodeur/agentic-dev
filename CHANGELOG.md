@@ -2,6 +2,17 @@
 
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) · Versionnement : [SemVer](https://semver.org/lang/fr/).
 
+## [Non publié]
+
+### Ajouté
+- **Complétion fondée sur preuves (P0-1)** : champ `requires` (`checks`, `deliverables`) dans les phases ; `task … --status=done` est refusé sans contrôles qualité verts, exécutés et frais (empreinte Git), ni livrables `.md` présents. Phase à preuves non ignorable à la main. `--waive "raison"` pour déroger, tracé dans `decisions.md`.
+- Commande `verify <mission> [tâche]` : exécute les contrôles et enregistre la preuve (`evidence.jsonl`, identifiants et statuts uniquement).
+- Référence Git de départ et état de l'arbre mémorisés dans la mission (`base_ref`, `base_dirty`) et dans `brief.md`.
+- Le reviewer compare depuis la référence de départ.
+
+### Compatibilité
+- Les missions existantes (sans `requires`) ne sont pas bloquées.
+
 ## [1.0.0] — 2026-12-17
 
 ### Ajouté

@@ -17,8 +17,9 @@ Forme standalone : `vendor/bin/agentic <cmd>`. Forme Laravel : `php artisan agen
 | `release` | Préparation de release | — |
 | `status` | Missions, avancement, prochaine action | `--json` |
 | `resume [id]` | Tâches restantes (défaut : dernière mission active) | — |
-| `task <mission> <tâche>` | Rapporte l'état d'une tâche (utilisé par les agents) | `--status=in_progress|done|failed|blocked|skipped|unblock`, `--summary` (obligatoire sauf `in_progress`) |
-| `check` | Lance les contrôles qualité déclarés | `--only=<id>`, `--list` |
+| `task <mission> <tâche>` | Rapporte l'état d'une tâche (utilisé par les agents) | `--status=in_progress|done|failed|blocked|skipped|unblock`, `--summary` (obligatoire sauf `in_progress`), `--waive="raison"` (dérogation aux preuves, ≥ 10 caractères, tracée dans `decisions.md`) |
+| `check` | Lance les contrôles qualité déclarés (sans rien enregistrer) | `--only=<id>`, `--list` |
+| `verify <mission> [tâche]` | Lance les contrôles qualité **et enregistre la preuve** dans `evidence.jsonl` ; avec une tâche, dit si ses preuves sont réunies. Code de sortie ≠ 0 si un contrôle échoue ou si aucun n'a pu s'exécuter | `--only=<id>` |
 | `approve` | `list`, `request`, `grant <id> --by=<nom>`, `deny <id> --by=<nom>` | `--mission` |
 | `config [get|set] [clé] [valeur-json]` | Lit/modifie `.agentic/config.json` ; refuse les clés contenant token, secret, password, api_key, credential | — |
 | `hook:pretool` | Interne : hook Claude Code (lit du JSON sur stdin) | — |

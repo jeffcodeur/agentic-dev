@@ -13,7 +13,10 @@
       "deliverables": [
         "reports/inventory.md"
       ],
-      "gate": "Faits vérifiés par commande ou lecture."
+      "gate": "Faits vérifiés par commande ou lecture.",
+      "requires": [
+        "deliverables"
+      ]
     },
     {
       "id": "security",
@@ -25,7 +28,10 @@
       "deliverables": [
         "reports/security.md"
       ],
-      "gate": "Constats classés avec preuves."
+      "gate": "Constats classés avec preuves.",
+      "requires": [
+        "deliverables"
+      ]
     },
     {
       "id": "tests",
@@ -37,7 +43,10 @@
       "deliverables": [
         "reports/tests.md"
       ],
-      "gate": "Base de tests exécutée ; échecs préexistants listés."
+      "gate": "Base de tests exécutée ; échecs préexistants listés.",
+      "requires": [
+        "deliverables"
+      ]
     },
     {
       "id": "architecture",
@@ -49,7 +58,10 @@
       "deliverables": [
         "reports/architecture.md"
       ],
-      "gate": "Forces, dette et risques d'architecture."
+      "gate": "Forces, dette et risques d'architecture.",
+      "requires": [
+        "deliverables"
+      ]
     },
     {
       "id": "debt",
@@ -64,7 +76,10 @@
         "reports/debt.md",
         "reports/improvement-plan.md"
       ],
-      "gate": "Plan priorisé ; faits, hypothèses et inconnues séparés."
+      "gate": "Plan priorisé ; faits, hypothèses et inconnues séparés.",
+      "requires": [
+        "deliverables"
+      ]
     }
   ]
 }

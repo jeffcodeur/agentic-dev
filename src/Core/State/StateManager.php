@@ -8,8 +8,8 @@ use AgenticDev\Core\Tasks\TaskManager;
 use AgenticDev\Project;
 use AgenticDev\Support\Clock;
 use AgenticDev\Support\Fs;
-use AgenticDev\Support\Redactor;
 use AgenticDev\Support\Json;
+use AgenticDev\Support\Redactor;
 
 /** Persistance des missions dans `.agentic/missions/<id>/` : continuité entre sessions. */
 final class StateManager

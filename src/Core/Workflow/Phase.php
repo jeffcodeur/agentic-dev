@@ -18,6 +18,8 @@ final class Phase
         public readonly ?string $when = null,
         public readonly array $deliverables = [],
         public readonly string $gate = '',
+        /** @var list<string> preuves exigées pour clôturer : « checks » (contrôles qualité verts et frais), « deliverables » (rapports .md présents) */
+        public readonly array $requires = [],
     ) {
     }
 }
