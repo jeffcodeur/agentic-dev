@@ -9,6 +9,7 @@ use AgenticDev\Core\Agents\AgentRegistry;
 use AgenticDev\Core\Approval\ApprovalManager;
 use AgenticDev\Core\Budget\BudgetManager;
 use AgenticDev\Core\Budget\BudgetPolicy;
+use AgenticDev\Core\Correction\SecurityImpact;
 use AgenticDev\Core\Evidence\CompletionGate;
 use AgenticDev\Core\Evidence\EvidenceStore;
 use AgenticDev\Core\Orchestration\Orchestrator;
@@ -123,7 +124,7 @@ final class Agentic
 
     public function orchestrator(): Orchestrator
     {
-        return new Orchestrator($this->state(), $this->workflows(), $this->agents(), $this->budget(), $this->analysis(), $this->completionGate(), $this->git());
+        return new Orchestrator($this->state(), $this->workflows(), $this->agents(), $this->budget(), $this->analysis(), $this->completionGate(), $this->git(), new SecurityImpact($this->approvals()));
     }
 
     public function git(): GitState

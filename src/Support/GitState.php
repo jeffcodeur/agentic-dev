@@ -14,6 +14,7 @@ use Symfony\Component\Process\Process;
 class GitState
 {
     private const MAX_HASHED_BYTES = 5_000_000;
+    private const MAX_SNAPSHOT_FILES = 2000;
 
     public function __construct(private readonly string $root)
     {
@@ -55,6 +56,70 @@ class GitState
         sort($parts);
 
         return sha1(implode("\n", $parts));
+    }
+
+    /**
+     * Instantané des fichiers modifiés (chemin => état + contenu haché), pour savoir plus tard QUELS fichiers ont changé.
+     * Null hors dépôt Git ou si l'arbre est trop sale pour être mémorisé (l'appelant doit alors rester prudent).
+     *
+     * @return array{head: ?string, files: array<string, string>}|null
+     */
+    public function snapshot(): ?array
+    {
+        if (!$this->isRepository()) {
+            return null;
+        }
+        $files = [];
+        foreach ($this->changes() as $status => $path) {
+            $abs = rtrim($this->root, '/') . '/' . $path;
+            $content = match (true) {
+                !is_file($abs) || is_link($abs) => '-',
+                (int) filesize($abs) <= self::MAX_HASHED_BYTES => (string) sha1_file($abs),
+                default => 'big:' . filesize($abs) . ':' . filemtime($abs), // trop gros pour être haché : taille et date évitent un faux « inchangé »
+            };
+            $files[$path] = $status . ' ' . $content;
+        }
+        if (count($files) > self::MAX_SNAPSHOT_FILES) {
+            return null;
+        }
+
+        return ['head' => $this->head(), 'files' => $files];
+    }
+
+    /**
+     * Fichiers modifiés depuis un instantané (commits compris). Null = indéterminable : l'appelant doit rester prudent.
+     *
+     * @param array<string, mixed> $snapshot
+     *
+     * @return list<string>|null
+     */
+    public function changedSince(array $snapshot): ?array
+    {
+        $before = $snapshot['files'] ?? null;
+        $now = $this->snapshot();
+        if (!is_array($before) || $now === null || !array_key_exists('head', $snapshot)) {
+            return null;
+        }
+        $changed = [];
+        foreach (array_unique([...array_keys($before), ...array_keys($now['files'])]) as $path) {
+            if (($before[$path] ?? null) !== ($now['files'][$path] ?? null)) {
+                $changed[] = (string) $path;
+            }
+        }
+        if (($snapshot['head'] ?? null) !== $now['head']) {
+            if (!is_string($snapshot['head'] ?? null) || $now['head'] === null) {
+                return null;
+            }
+            $diff = $this->git(['diff', '--name-only', '-z', $snapshot['head'], $now['head'], '--', '.', ':(exclude).agentic'], false);
+            if ($diff === null) {
+                return null;
+            }
+            array_push($changed, ...array_filter(explode("\0", $diff), static fn (string $p): bool => $p !== ''));
+        }
+        $changed = array_values(array_unique($changed));
+        sort($changed);
+
+        return $changed;
     }
 
     /** @return array<string, string> "XY chemin" => chemin, hors `.agentic/` */

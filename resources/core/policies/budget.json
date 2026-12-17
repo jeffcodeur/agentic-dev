@@ -20,6 +20,7 @@
   "require_model_justification": true,
   "max_parallel_developers": 2,
   "max_correction_cycles": 3,
+  "max_rejection_cycles": 2,
   "soft_delegation_limit": 6,
   "log_retention_days": 30,
   "full_audit_on_each_change": false

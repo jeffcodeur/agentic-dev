@@ -18,7 +18,8 @@ final class Commands
         $follow = "Lis la sortie : elle indique la mission et les tâches à traiter. Pour chaque tâche, délègue à l'agent indiqué, "
             . 'marque son démarrage et sa fin avec `vendor/bin/agentic task <mission> <tâche> --status …`, '
             . "et ne passe à la suite qu'une fois la tâche clôturée avec un résumé vérifiable. "
-            . 'Les tâches de code, de QA et de validation exigent des preuves : lance `vendor/bin/agentic verify <mission> <tâche>` avant de les clôturer.';
+            . 'Les tâches de code, de QA et de validation exigent des preuves : lance `vendor/bin/agentic verify <mission> <tâche>` avant de les clôturer. '
+            . 'Si QA ou revue trouve des défauts, `vendor/bin/agentic reject <mission> <phase> --target <tâche> --reason "…"` renvoie le travail au développeur (2 retours au plus, puis décision humaine).';
 
         return [
             'agentic-feature' => [

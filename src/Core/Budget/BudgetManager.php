@@ -60,6 +60,12 @@ final class BudgetManager
         return $developersInProgress < $this->policy->maxParallelDevelopers;
     }
 
+    /** Nombre maximal de retours QA/Review vers le développeur, par mission, avant escalade humaine. */
+    public function rejectionLimit(): int
+    {
+        return $this->policy->maxRejectionCycles;
+    }
+
     public function correctionLimit(): int
     {
         return $this->policy->maxCorrectionCycles;

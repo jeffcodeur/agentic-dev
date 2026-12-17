@@ -66,6 +66,24 @@ final class CompletionGate
         return $absent;
     }
 
+    /** @return list<string> chemins (relatifs à la mission) des livrables `.md` déclarés qui existent */
+    public function existingDeliverables(string $mission, Task $task): array
+    {
+        $files = [];
+        foreach ($task->deliverables as $deliverable) {
+            if (preg_match('#^[A-Za-z0-9_./-]+\.md$#', $deliverable) !== 1 || str_contains($deliverable, '..')) {
+                continue;
+            }
+            foreach ([$deliverable, 'artifacts/' . $deliverable] as $relative) {
+                if (is_file($this->state->missionPath($mission, $relative))) {
+                    $files[] = $relative;
+                }
+            }
+        }
+
+        return $files;
+    }
+
     private function checksProblem(string $mission, Task $task): ?string
     {
         $hint = "lancez `vendor/bin/agentic verify {$mission} {$task->id}`";

@@ -53,3 +53,17 @@ La mission mémorise aussi la **référence Git de départ** (`base_ref`) et si 
 - 3 échecs sur une tâche ⇒ `blocked`, **décision humaine** requise (`status` l'indique). `task … --status=unblock` après décision.
 - Mode `--light` : réservé aux changements triviaux, justification écrite, tracée dans `decisions.md`.
 - Pas de déploiement de production, migration destructive, changement de secrets, paiement réel ni fusion sur `main` sans approbation humaine.
+
+## Retours QA / Revue vers le développeur
+
+Quand `qa` ou `review` trouve des défauts, l'orchestrateur exécute `vendor/bin/agentic reject <mission> <phase> --target <backend|frontend> --reason "…"` :
+
+- la tâche de développement visée repasse à `pending` ; **toutes les tâches qui en dépendent sont invalidées** (à refaire), les autres ne sont pas touchées ;
+- les rapports devenus obsolètes sont **déplacés** dans `reports/history/cycle-N/` (conservés, mais ils ne valent plus preuve) ;
+- le motif, la phase, la cible, le numéro de cycle et le statut (`open` → `fixed` → `validated`) sont dans `corrections.json` ; le développeur voit le motif dans `resume` ;
+- `--status failed` est **refusé sur une phase de validation** (non développeur avec un développeur en amont : qa, security, review, final, regression…) : seul `reject` ouvre une correction, `blocked` reste possible pour demander une décision humaine ;
+- sans `--target`, le développeur le plus proche en amont est déduit (bugfix : `fix`, pas `diagnose`) ; backend et frontend indépendants restent ambigus → escalade ;
+- une validation **Security** déjà obtenue est conservée à condition que la correction ne touche aucun chemin sensible (règles de chemins du projet et des adaptateurs, catégories de risque, config/routes/migrations/dépendances/infra) ; fichiers indéterminables ou hors Git → Security est refaite ;
+- une mission ne peut pas être `completed` tant qu'une correction est ouverte, et un rejet après la validation finale la rouvre (`final` à refaire) ;
+- clôturer la correction exige que **le code ait changé depuis le rejet** et un `verify` frais ;
+- **2 cycles au plus par mission** (`budget.max_rejection_cycles`). Un rejet de plus, ou un rejet sans cible quand plusieurs développeurs sont possibles, **escalade** : la phase est bloquée, `reports/escalation.md` résume l'historique et la décision à prendre. Une escalade ne consomme pas de cycle ; `--allow-extra "raison"` autorise un cycle supplémentaire.

@@ -6,6 +6,8 @@ namespace AgenticDev\Core\Orchestration;
 
 use AgenticDev\Core\Agents\AgentRegistry;
 use AgenticDev\Core\Budget\BudgetManager;
+use AgenticDev\Core\Correction\CorrectionLog;
+use AgenticDev\Core\Correction\SecurityImpact;
 use AgenticDev\Core\Evidence\CompletionGate;
 use AgenticDev\Core\State\MissionState;
 use AgenticDev\Core\State\StateManager;
@@ -29,6 +31,9 @@ final class Orchestrator
     /** Phases d'analyse que le mode « light » (fonctionnalité triviale) peut sauter, avec justification. */
     private const LIGHT_SKIPPABLE = ['analysis', 'architecture'];
 
+    /** Agent dont la validation peut être conservée lors d'un rejet si la correction ne touche rien de sensible. */
+    private const SECURITY_AGENT = 'security-engineer';
+
     public function __construct(
         private readonly StateManager $state,
         private readonly WorkflowEngine $workflows,
@@ -37,6 +42,7 @@ final class Orchestrator
         private readonly ProjectAnalysis $analysis,
         private readonly ?CompletionGate $gate = null,
         private readonly ?GitState $git = null,
+        private readonly ?SecurityImpact $impact = null,
     ) {
     }
 
@@ -138,6 +144,15 @@ final class Orchestrator
         $mission = $this->state->load($missionId);
         $tasks = $this->tasks($missionId);
         $summary = Redactor::redact(trim($summary));
+        if ($status === Task::FAILED && $this->isValidationPhase($tasks, $tasks->get($taskId))) {
+            throw new \DomainException(sprintf(
+                '« %s » est une phase de validation : un échec qui demande une correction passe par `vendor/bin/agentic reject %s %s --target <tâche> --reason "…"` (cible identifiée, limite de %d cycles, escalade humaine). Pour demander une décision humaine sans correction, utilisez --status blocked.',
+                $taskId,
+                $missionId,
+                $taskId,
+                $this->budget->rejectionLimit(),
+            ));
+        }
         $summary = $this->applyEvidenceRule($missionId, $tasks->get($taskId), $status, $summary, Redactor::redact(trim($waiver)));
         match ($status) {
             Task::DONE => $tasks->complete($taskId, $summary),
@@ -146,10 +161,264 @@ final class Orchestrator
             Task::SKIPPED => $tasks->skip($taskId, $summary),
             default => throw new \InvalidArgumentException("Statut inconnu « {$status} » (done|failed|blocked|skipped)."),
         };
+        $decisions = [];
+        if ($status === Task::DONE && $tasks->get($taskId)->agent === self::SECURITY_AGENT) {
+            $this->corrections()->recordValidation($missionId, $taskId, $this->git?->snapshot()); // base de comparaison des rejets futurs
+        }
+        if ($status === Task::DONE) {
+            foreach ($this->corrections()->onTaskDone($missionId, $taskId, static fn (string $id): bool => $tasks->get($id)->isSatisfied()) as $entry) {
+                $decisions[] = [$entry, $this->securityDecision($missionId, $tasks, $entry)];
+            }
+        }
         $mission->log(Clock::now(), 'task_' . $tasks->get($taskId)->status, $taskId);
         $this->refresh($mission, $tasks);
+        foreach ($decisions as [$entry, $decision]) { // après l'écriture des tâches : rejouable sans perte si le processus s'arrête ici
+            $this->corrections()->annotate($missionId, (int) $entry['cycle'], ['security_decision' => $decision]);
+            $this->state->appendDecision($missionId, sprintf('Cycle %d, Security : %s', (int) $entry['cycle'], $decision['revalidate'] ? 'validation à refaire — ' . $decision['reason'] : 'validation précédente conservée — ' . $decision['reason']));
+        }
 
         return $tasks->get($taskId);
+    }
+
+    /** Phase de validation : tâche non développeur qui a un développeur (non ignoré) en amont. */
+    private function isValidationPhase(TaskManager $tasks, Task $task): bool
+    {
+        if ($task->developer) {
+            return false;
+        }
+        foreach ($tasks->ancestorsOf($task->id) as $id) {
+            if ($tasks->get($id)->developer && $tasks->get($id)->status !== Task::SKIPPED) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Une correction vient d'être terminée : la validation Security conservée au rejet reste-t-elle valable ?
+     * Seule une liste de fichiers modifiés, connue et sans aucun chemin sensible, la conserve ; sinon elle est refaite.
+     *
+     * @param array<string, mixed> $entry
+     *
+     * @return array{revalidate: bool, reason: string, files: list<string>}
+     */
+    private function securityDecision(string $missionId, TaskManager $tasks, array $entry): array
+    {
+        // Base : l'instantané pris à la clôture de Security (pas celui du rejet), pour voir aussi ce qui a changé entre les deux.
+        $files = [];
+        foreach ((array) $entry['security_retained'] as $id) {
+            $base = $this->corrections()->validationSnapshot($missionId, (string) $id);
+            $changed = $this->git !== null && $base !== null ? $this->git->changedSince($base) : null;
+            if ($changed === null) {
+                $files = null;
+                break;
+            }
+            array_push($files, ...$changed);
+        }
+        $files = $files === null ? null : array_values(array_unique($files));
+        $reason = null;
+        if ($files === null) {
+            $reason = 'fichiers modifiés indéterminables, par prudence';
+        } elseif ($this->impact === null) {
+            $reason = 'aucune règle de sensibilité disponible, par prudence';
+        } elseif (($sensitive = $this->impact->sensitive($files)) !== []) {
+            $reason = implode(' ; ', array_slice($sensitive, 0, 3)) . (count($sensitive) > 3 ? sprintf(' (+%d)', count($sensitive) - 3) : '');
+        }
+        $revalidate = $reason !== null;
+        if ($revalidate) {
+            $stale = [];
+            foreach ((array) $entry['security_retained'] as $id) {
+                $id = (string) $id;
+                if ($tasks->get($id)->status === Task::DONE) {
+                    if ($this->gate !== null) {
+                        array_push($stale, ...$this->gate->existingDeliverables($missionId, $tasks->get($id)));
+                    }
+                    $tasks->reopen($id, sprintf('À refaire : la correction du cycle %d touche une zone sensible (%s).', (int) $entry['cycle'], $reason), false);
+                }
+            }
+            $this->corrections()->archive($missionId, (int) $entry['cycle'], $stale);
+        }
+
+        return ['revalidate' => $revalidate, 'reason' => $reason ?? sprintf('%d fichier(s) modifié(s), aucun sensible', count($files)), 'files' => array_slice($files ?? [], 0, 20)];
+    }
+
+    /**
+     * Renvoie du travail au développeur : une phase de validation (QA, revue…) a trouvé des défauts.
+     *
+     * - Les tâches de développement visées sont rouvertes ; toutes les tâches qui en dépendent sont invalidées (à refaire),
+     *   leurs rapports sont archivés dans reports/history/cycle-N/ ; les tâches non concernées ne sont pas touchées.
+     * - Sans cible explicite et avec plusieurs développeurs possibles, rien n'est deviné : escalade humaine.
+     * - Au plus `max_rejection_cycles` retours par mission ; au-delà, escalade (sauf $allowExtra, décision humaine écrite).
+     *
+     * @param list<string> $targets tâches de développement responsables (vide = déduire si une seule est possible)
+     *
+     * @return array{status: string, cycle: int|null, targets: list<string>, reset: list<string>, archived: list<string>, message: string}
+     */
+    public function reject(string $missionId, string $taskId, string $reason, array $targets = [], string $allowExtra = ''): array
+    {
+        $mission = $this->state->load($missionId);
+        $tasks = $this->tasks($missionId);
+        $log = $this->corrections();
+        $reason = Redactor::redact(trim($reason));
+        $allowExtra = Redactor::redact(trim($allowExtra));
+        if (mb_strlen($reason) < 10) {
+            throw new \InvalidArgumentException('Le motif du rejet est obligatoire (≥ 10 caractères) : quels défauts, où, comment les reproduire.');
+        }
+        if ($allowExtra !== '' && mb_strlen($allowExtra) < 10) {
+            throw new \InvalidArgumentException('--allow-extra exige une raison écrite (≥ 10 caractères).');
+        }
+        $rejector = $tasks->get($taskId);
+        if ($rejector->developer) {
+            throw new \DomainException("« {$taskId} » est une tâche de développement : seule une phase de validation en aval peut rejeter.");
+        }
+        if (!in_array($rejector->status, [Task::IN_PROGRESS, Task::DONE, Task::BLOCKED], true)) {
+            throw new \DomainException("« {$taskId} » est {$rejector->status} : un rejet suppose une validation commencée.");
+        }
+        $candidates = array_values(array_filter(
+            $tasks->ancestorsOf($taskId),
+            static fn (string $id): bool => $tasks->get($id)->developer && $tasks->get($id)->status !== Task::SKIPPED,
+        ));
+        if ($candidates === []) {
+            throw new \DomainException("« {$taskId} » n'a aucune tâche de développement en amont à rouvrir.");
+        }
+        $targets = array_values(array_unique(array_filter(array_map('trim', $targets), static fn (string $t): bool => $t !== '')));
+        foreach ($targets as $target) {
+            if (!in_array($target, $candidates, true)) {
+                throw new \InvalidArgumentException("« {$target} » n'est pas une tâche de développement en amont de « {$taskId} » (possibles : " . implode(', ', $candidates) . ').');
+            }
+        }
+        if ($targets === []) {
+            // Le développeur le plus proche en amont : dans une chaîne diagnose → fix, c'est « fix » ; backend et frontend, indépendants, restent ambigus.
+            $nearest = array_values(array_filter($candidates, static fn (string $c): bool => count(array_filter($candidates, static fn (string $o): bool => $o !== $c && in_array($c, $tasks->ancestorsOf($o), true))) === 0));
+            $candidates = $nearest;
+            if (count($candidates) > 1) {
+                return $this->escalate($mission, $tasks, $taskId, 'Responsabilité ambiguë', sprintf(
+                    'Le rejet de « %s » ne désigne pas la tâche responsable (%s). Aucune tâche n\'a été rouverte : choisissez avec --target.',
+                    $taskId,
+                    implode(' ou ', $candidates),
+                ), $reason, []);
+            }
+            $targets = $candidates;
+        }
+        sort($targets);
+
+        $interrupted = $log->interrupted($missionId, $taskId, $targets, $reason);
+        $used = $log->cyclesUsed($missionId);
+        $limit = $this->budget->rejectionLimit();
+        if ($interrupted === null && $used >= $limit && $allowExtra === '') {
+            return $this->escalate($mission, $tasks, $taskId, 'Limite de cycles de correction atteinte', sprintf(
+                '%d cycle(s) de correction déjà consommés (limite %d) et « %s » rejette encore. Pas de nouveau cycle automatique.',
+                $used,
+                $limit,
+                $taskId,
+            ), $reason, $targets);
+        }
+
+        $cycle = $interrupted !== null ? (int) $interrupted['cycle'] : $used + 1;
+        $affected = array_values(array_unique([...$targets, ...array_merge(...array_map($tasks->dependantsOf(...), $targets))]));
+        // Security déjà validée : conservée si la correction ne touche rien de sensible (décision prise à la clôture de la correction).
+        $snapshot = $interrupted !== null ? ($interrupted['snapshot'] ?? null) : $this->git?->snapshot();
+        $retained = [];
+        if ($snapshot !== null && $this->impact !== null) {
+            // Conservée seulement si l'instantané de sa validation existe : sinon impossible de prouver que rien n'a bougé depuis.
+            $retained = array_values(array_filter(
+                array_diff($affected, $targets),
+                fn (string $id): bool => $id !== $taskId && $tasks->get($id)->agent === self::SECURITY_AGENT && $tasks->get($id)->status === Task::DONE
+                    && $log->validationSnapshot($missionId, $id) !== null,
+            ));
+            $affected = array_values(array_diff($affected, $retained));
+        }
+        $archived = (array) ($interrupted['archived'] ?? []);
+        if ($interrupted === null) {
+            $files = [];
+            foreach ($affected as $id) {
+                if ($this->gate !== null) {
+                    array_push($files, ...$this->gate->existingDeliverables($missionId, $tasks->get($id)));
+                }
+            }
+            $archived = $log->archive($missionId, $cycle, $files);
+        }
+        $reset = [];
+        foreach ($affected as $id) {
+            $task = $tasks->get($id);
+            if (in_array($id, $targets, true)) {
+                $tasks->reopen($id, sprintf('Rouverte (cycle %d, rejet par « %s ») : %s', $cycle, $taskId, mb_substr($reason, 0, 200)), true);
+            } elseif (!in_array($task->status, [Task::PENDING, Task::SKIPPED], true)) {
+                $tasks->reopen($id, sprintf('À refaire : le code de %s a été rouvert (cycle %d).', implode(', ', $targets), $cycle), false);
+                $reset[] = $id;
+            }
+        }
+        if ($interrupted === null) {
+            $log->append($missionId, [
+                'cycle' => $cycle,
+                'rejected_by' => $taskId,
+                'phase' => $taskId,
+                'targets' => $targets,
+                'reason' => $reason,
+                'status' => CorrectionLog::OPEN,
+                'fingerprint' => $this->git?->fingerprint(),
+                'snapshot' => $snapshot,
+                'security_retained' => $retained,
+                'archived' => $archived,
+                'reset' => $reset,
+                'extra_cycle' => $used >= $limit ? $allowExtra : '',
+            ]);
+        }
+        $this->state->appendDecision($missionId, sprintf(
+            'Rejet n°%d par « %s » → %s : %s%s',
+            $cycle,
+            $taskId,
+            implode(', ', $targets),
+            $reason,
+            $used >= $limit && $interrupted === null ? " (cycle supplémentaire autorisé par un humain : {$allowExtra})" : '',
+        ));
+        $mission->log(Clock::now(), 'task_rejected', $taskId . '→' . implode(',', $targets));
+        $this->refresh($mission, $tasks);
+
+        return [
+            'status' => 'reopened',
+            'cycle' => $cycle,
+            'targets' => $targets,
+            'reset' => $reset,
+            'archived' => $archived,
+            'message' => sprintf('Cycle %d/%d : %s rouverte ; à refaire ensuite : %s.', $cycle, $limit, implode(', ', $targets), $reset === [] ? 'rien d\'autre' : implode(', ', $reset)),
+        ];
+    }
+
+    /**
+     * Bloque la phase qui rejette et prépare le dossier de décision humaine ; ne consomme aucun cycle.
+     *
+     * @param list<string> $targets
+     *
+     * @return array{status: string, cycle: int|null, targets: list<string>, reset: list<string>, archived: list<string>, message: string}
+     */
+    private function escalate(MissionState $mission, TaskManager $tasks, string $taskId, string $title, string $problem, string $reason, array $targets): array
+    {
+        $log = $this->corrections();
+        $tasks->block($taskId, "Escalade humaine : {$title} — voir reports/escalation.md");
+        $log->append($mission->id, [
+            'cycle' => null,
+            'rejected_by' => $taskId,
+            'phase' => $taskId,
+            'targets' => $targets,
+            'reason' => $reason,
+            'status' => CorrectionLog::ESCALATED,
+            'fingerprint' => $this->git?->fingerprint(),
+            'archived' => [],
+            'problem' => $title,
+        ]);
+        $report = $log->writeEscalation($mission->id, $title, $problem);
+        $this->state->appendDecision($mission->id, "Escalade humaine ({$title}) pour « {$taskId} » : {$reason}. Dossier : {$report}");
+        $mission->log(Clock::now(), 'task_escalated', $taskId);
+        $this->refresh($mission, $tasks);
+
+        return ['status' => 'escalated', 'cycle' => null, 'targets' => $targets, 'reset' => [], 'archived' => [], 'message' => "{$title}. {$problem} Dossier : {$report}"];
+    }
+
+    private function corrections(): CorrectionLog
+    {
+        return new CorrectionLog($this->state);
     }
 
     /** Retourne le résumé à enregistrer, ou lève si les preuves exigées manquent sans dérogation. */
@@ -161,6 +430,15 @@ final class Orchestrator
         $missing = $status === Task::DONE
             ? $this->gate->missing($missionId, $task)
             : ['une phase qui exige des preuves ne peut pas être ignorée sans dérogation'];
+        if ($status === Task::DONE && in_array('checks', $task->requires, true) && $this->git !== null) {
+            $current = $this->git->fingerprint();
+            foreach ($this->corrections()->pendingFor($missionId, $task->id) as $correction) {
+                if ($current !== null && ($correction['fingerprint'] ?? null) === $current) {
+                    $missing[] = sprintf('aucune modification du code depuis le rejet n°%s par « %s » : corrigez les défauts signalés avant de clôturer', (string) ($correction['cycle'] ?? '?'), (string) ($correction['rejected_by'] ?? '?'));
+                    break;
+                }
+            }
+        }
         if ($missing === []) {
             return $summary;
         }
@@ -224,6 +502,12 @@ final class Orchestrator
                 $lines[] = sprintf('- [%s] agent « %s » : %s', $t->id, $t->agent, $t->title);
                 $lines[] = "  Démarrer : vendor/bin/agentic task {$mission->id} {$t->id} --status in_progress";
                 $lines[] = "  Clôturer : vendor/bin/agentic task {$mission->id} {$t->id} --status done --summary \"…\"";
+                foreach ($this->corrections()->pendingFor($mission->id, $t->id) as $c) {
+                    $lines[] = sprintf('  Correction %s/%d demandée par « %s » : %s', (string) $c['cycle'], $this->budget->rejectionLimit(), (string) $c['rejected_by'], mb_substr((string) $c['reason'], 0, 300));
+                    foreach ((array) ($c['archived'] ?? []) as $path) {
+                        $lines[] = '  Rapport du rejet : .agentic/missions/' . $mission->id . '/' . $path;
+                    }
+                }
             }
         }
         $lines[] = '';
@@ -243,6 +527,7 @@ final class Orchestrator
             'counts' => $tasks->counts(),
             'tasks' => array_map(static fn (Task $t): array => $t->toArray(), array_values($tasks->all())),
             'ready' => array_map(static fn (Task $t): string => $t->id, $this->selectReady($tasks)),
+            'corrections' => ['cycles_used' => $this->corrections()->cyclesUsed($missionId), 'limit' => $this->budget->rejectionLimit(), 'entries' => $this->corrections()->all($missionId)],
         ];
     }
 
@@ -262,7 +547,12 @@ final class Orchestrator
         $current ??= $ready[0] ?? null;
         $mission->phase = $current?->id;
 
-        if ($tasks->isComplete()) {
+        $open = $this->corrections()->openEntries($mission->id);
+        if ($tasks->isComplete() && $open !== []) {
+            // Une correction est restée ouverte (interruption) : la mission ne peut pas être déclarée terminée.
+            $mission->status = MissionState::ACTIVE;
+            $mission->nextAction = sprintf('Correction n°%s ouverte (rejet par « %s ») : relancer la même commande `reject` pour la terminer.', (string) ($open[0]['cycle'] ?? '?'), (string) ($open[0]['rejected_by'] ?? '?'));
+        } elseif ($tasks->isComplete()) {
             $mission->status = MissionState::COMPLETED;
             $mission->nextAction = 'Mission terminée.';
         } elseif ($blocked !== [] && $ready === [] && $current === null) {

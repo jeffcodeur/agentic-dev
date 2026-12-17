@@ -10,6 +10,10 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) · Versionneme
 - Référence Git de départ et état de l'arbre mémorisés dans la mission (`base_ref`, `base_dirty`) et dans `brief.md`.
 - Le reviewer compare depuis la référence de départ.
 
+- **Boucles de correction (P0-3)** : commande `reject <mission> <phase> --target … --reason …`. Un échec QA/revue rouvre la tâche de développement responsable, invalide les tâches aval, archive les rapports (`reports/history/cycle-N/`) et journalise le rejet (`corrections.json`). Clôturer la correction exige un code modifié et un `verify` frais. Limite : 2 cycles par mission (`budget.max_rejection_cycles`) ; responsabilité ambiguë ou limite atteinte → escalade humaine (`reports/escalation.md`), `--allow-extra` pour un cycle de plus.
+
+- `failed` refusé sur les phases de validation (contournement de `reject`) ; développeur le plus proche déduit sans ambiguïté (bugfix) ; validation Security conservée si la correction ne touche aucun chemin sensible (`SecurityImpact`, instantané Git `snapshot`/`changedSince` pris à la clôture de Security, remplacé à chaque nouvelle validation ; absent ou inexploitable → Security relancée) ; mission jamais `completed` avec une correction ouverte.
+
 ### Compatibilité
 - Les missions existantes (sans `requires`) ne sont pas bloquées.
 

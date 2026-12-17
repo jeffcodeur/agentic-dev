@@ -142,6 +142,64 @@ final class TaskManager
         $task->finishedAt = Clock::now();
     }
 
+    /**
+     * Rouvre une tâche déjà exécutée (retour QA/Review) ou invalide une tâche aval devenue obsolète :
+     * elle repart de zéro, ses tentatives et son horodatage de départ aussi (les preuves antérieures ne comptent plus).
+     */
+    public function reopen(string $id, string $note, bool $countAsRework): void
+    {
+        $task = $this->get($id);
+        $task->status = Task::PENDING;
+        $task->attempts = 0;
+        $task->result = $note;
+        $task->startedAt = null;
+        $task->finishedAt = null;
+        if ($countAsRework) {
+            ++$task->reopened;
+        }
+    }
+
+    /** @return list<string> identifiants des tâches qui dépendent, directement ou non, de $id */
+    public function dependantsOf(string $id): array
+    {
+        $found = [];
+        $changed = true;
+        while ($changed) {
+            $changed = false;
+            foreach ($this->tasks as $task) {
+                if (in_array($task->id, $found, true)) {
+                    continue;
+                }
+                foreach ($task->dependsOn as $dep) {
+                    if ($dep === $id || in_array($dep, $found, true)) {
+                        $found[] = $task->id;
+                        $changed = true;
+                        break;
+                    }
+                }
+            }
+        }
+
+        return $found;
+    }
+
+    /** @return list<string> identifiants des tâches dont $id dépend, directement ou non */
+    public function ancestorsOf(string $id): array
+    {
+        $found = [];
+        $queue = $this->get($id)->dependsOn;
+        while ($queue !== []) {
+            $current = array_shift($queue);
+            if (in_array($current, $found, true)) {
+                continue;
+            }
+            $found[] = $current;
+            array_push($queue, ...$this->get($current)->dependsOn);
+        }
+
+        return $found;
+    }
+
     public function isComplete(): bool
     {
         foreach ($this->tasks as $task) {

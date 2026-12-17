@@ -36,6 +36,7 @@ final class Task
         public ?string $finishedAt = null,
         public bool $developer = false,
         public array $requires = [],
+        public int $reopened = 0,
     ) {
     }
 
@@ -62,6 +63,7 @@ final class Task
             'finished_at' => $this->finishedAt,
             'developer' => $this->developer,
             'requires' => $this->requires,
+            'reopened' => $this->reopened,
         ];
     }
 
@@ -83,6 +85,7 @@ final class Task
             finishedAt: isset($d['finished_at']) ? (string) $d['finished_at'] : null,
             developer: (bool) ($d['developer'] ?? false),
             requires: array_values(array_map('strval', (array) ($d['requires'] ?? []))),
+            reopened: (int) ($d['reopened'] ?? 0),
         );
     }
 }

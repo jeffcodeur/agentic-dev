@@ -19,6 +19,7 @@ Forme standalone : `vendor/bin/agentic <cmd>`. Forme Laravel : `php artisan agen
 | `resume [id]` | Tâches restantes (défaut : dernière mission active) | — |
 | `task <mission> <tâche>` | Rapporte l'état d'une tâche (utilisé par les agents) | `--status=in_progress|done|failed|blocked|skipped|unblock`, `--summary` (obligatoire sauf `in_progress`), `--waive="raison"` (dérogation aux preuves, ≥ 10 caractères, tracée dans `decisions.md`) |
 | `check` | Lance les contrôles qualité déclarés (sans rien enregistrer) | `--only=<id>`, `--list` |
+| `reject <mission> <phase>` | Une phase de validation (QA, revue) renvoie le travail au développeur : rouvre la tâche ciblée, invalide les tâches aval, archive les rapports (`reports/history/cycle-N/`). Sans cible claire ou au-delà de la limite : escalade humaine (`reports/escalation.md`), code de sortie ≠ 0 | `--reason` (obligatoire), `--target=<tâche>`, `--allow-extra="raison"` |
 | `verify <mission> [tâche]` | Lance les contrôles qualité **et enregistre la preuve** dans `evidence.jsonl` ; avec une tâche, dit si ses preuves sont réunies. Code de sortie ≠ 0 si un contrôle échoue ou si aucun n'a pu s'exécuter | `--only=<id>` |
 | `approve` | `list`, `request`, `grant <id> --by=<nom>`, `deny <id> --by=<nom>` | `--mission` |
 | `config [get|set] [clé] [valeur-json]` | Lit/modifie `.agentic/config.json` ; refuse les clés contenant token, secret, password, api_key, credential | — |
