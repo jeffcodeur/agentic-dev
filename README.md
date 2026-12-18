@@ -20,18 +20,28 @@
 
 ### Étape 1 : accéder au dépôt privé
 
-Le package est privé. Acceptez l'invitation GitHub qu'on vous a envoyée, puis vérifiez que Git peut accéder au dépôt (clé SSH configurée, ou jeton GitHub : voir [PRIVATE_COMPOSER](docs/installation/PRIVATE_COMPOSER.md)).
+Le package est privé. Acceptez d'abord l'invitation GitHub qu'on vous a envoyée. Ensuite, donnez à Composer le droit de lire le dépôt avec un **jeton GitHub** :
+
+1. Sur GitHub : *Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token*. Choisissez uniquement le dépôt `agentic-dev`, avec la permission **Contents : Read-only**.
+2. Enregistrez-le une seule fois sur votre machine :
+
+```bash
+composer config --global github-oauth.github.com <VOTRE_JETON>
+```
+
+Le jeton reste dans votre dossier personnel Composer. **Ne le mettez jamais** dans un projet ni dans Git. (Vous avez une clé SSH GitHub ? Elle marche aussi, avec l'adresse `git@github.com:jeffcodeur/agentic-dev.git` à l'étape suivante. Détails : [PRIVATE_COMPOSER](docs/installation/PRIVATE_COMPOSER.md).)
 
 ### Étape 2 : installer le package dans votre projet
 
 Placez-vous dans **votre** projet (celui où vous voulez travailler avec les agents), puis :
 
 ```bash
-# Déclare le dépôt privé (il faut avoir accepté l'invitation GitHub reçue)
-composer config repositories.agentic vcs git@github.com:jeffcodeur/agentic-dev.git
+# Déclare le dépôt privé
+composer config repositories.agentic vcs https://github.com/jeffcodeur/agentic-dev.git
 
 # Installe le package en dépendance de développement
-composer require --dev jeffcodeur/agentic-dev
+# (« dev-main » : version en cours de test, pas encore de version stable publiée)
+composer require --dev jeffcodeur/agentic-dev:dev-main
 ```
 
 ### Étape 3 : installer les agents et les vérifier
