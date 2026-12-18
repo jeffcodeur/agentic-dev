@@ -547,6 +547,45 @@ final class Orchestrator
         return $this->state->tasks($missionId, $this->budget->correctionLimit());
     }
 
+    /**
+     * Vue du risque de sécurité d'une mission, lue sur le disque : dernier verdict, historique, dérogations, décisions.
+     * Ne réévalue rien (déterministe, sans IA) ; une mission antérieure à la réévaluation dynamique n'a simplement pas d'historique.
+     *
+     * @return array<string, mixed>
+     */
+    public function risk(string $missionId): array
+    {
+        $mission = $this->state->load($missionId);
+        $tasks = $this->tasks($missionId);
+        $stored = $this->risk?->stored($missionId) ?? ['start_snapshot' => null, 'assessments' => [], 'waivers' => []];
+        $security = [];
+        foreach ($tasks->all() as $task) {
+            if ($task->agent === self::SECURITY_AGENT) {
+                $security[] = ['id' => $task->id, 'status' => $task->status, 'result' => mb_substr($task->result, 0, 300)];
+            }
+        }
+        $decisions = [];
+        $file = $this->state->missionPath($missionId, 'decisions.md');
+        foreach (is_file($file) ? (file($file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: []) : [] as $line) {
+            if (preg_match('/Risque de sécurité|Security|Dérogation Security/u', $line) === 1) {
+                $decisions[] = ltrim($line, "- \t");
+            }
+        }
+        $history = $stored['assessments'];
+
+        return [
+            'mission' => $mission->id,
+            'workflow' => $mission->workflow,
+            'security_flag' => (bool) ($mission->flags['security_sensitive'] ?? false),
+            'security_tasks' => $security,
+            'verdict' => $history === [] ? null : $history[array_key_last($history)],
+            'start_snapshot' => $stored['start_snapshot'],
+            'waivers' => $stored['waivers'],
+            'history' => $history,
+            'decisions' => $decisions,
+        ];
+    }
+
     /** Instructions de reprise à coller dans Claude Code / Cursor. */
     public function kickoff(string $missionId): string
     {

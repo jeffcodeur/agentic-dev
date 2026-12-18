@@ -573,6 +573,7 @@ final class CorrectionTest extends TestCase
         $agentic = new Agentic($root);
         $o = $agentic->orchestrator();
         $id = $o->start('bugfix', 'Export vide pour les commandes annulées')->id;
+        $o->report($id, 'security', Task::SKIPPED, 'sans objet', 'Scénario de test sans enjeu de sécurité'); // dérogation explicite (hors Git, fichiers indéterminables)
         $this->advance($o, $id, 'reproduce');
         file_put_contents($agentic->state()->missionPath($id, 'reports/diagnosis.md'), 'Cause : filtre sur le statut');
         $this->advance($o, $id, 'diagnose');

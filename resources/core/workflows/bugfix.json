@@ -1,7 +1,7 @@
 {
   "id": "bugfix",
   "name": "Bug Fix Workflow",
-  "description": "Correction : reproduction, cause, zone affectée, correction, régression, revue.",
+  "description": "Correction : reproduction, cause, zone affectée, correction, régression, sécurité (conditionnelle), revue.",
   "kind": "bugfix",
   "schema": 1,
   "phases": [
@@ -61,11 +61,28 @@
       ]
     },
     {
+      "id": "security",
+      "agent": "security-engineer",
+      "title": "Revue de sécurité du correctif",
+      "depends_on": [
+        "fix"
+      ],
+      "deliverables": [
+        "reports/security.md"
+      ],
+      "gate": "Aucun constat critique ou haut non traité ; le correctif n'ouvre pas de faille.",
+      "requires": [
+        "deliverables"
+      ],
+      "when": "security_sensitive"
+    },
+    {
       "id": "review",
       "agent": "code-reviewer",
       "title": "Revue du correctif",
       "depends_on": [
-        "regression"
+        "regression",
+        "security"
       ],
       "deliverables": [
         "reports/review.md"

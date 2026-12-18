@@ -48,6 +48,23 @@ final class MissionRiskMonitor
         $this->write($missionId, ['start_snapshot' => $this->git?->snapshot(), 'assessments' => []]);
     }
 
+    /**
+     * Lecture seule de ce qui est enregistré (aucune réévaluation, aucune analyse).
+     *
+     * @return array{start_snapshot: array{head: ?string, files: int}|null, assessments: list<array<string, mixed>>, waivers: array<string, array<string, mixed>>}
+     */
+    public function stored(string $missionId): array
+    {
+        $data = Json::readFile($this->path($missionId));
+        $snapshot = $data['start_snapshot'] ?? null;
+
+        return [
+            'start_snapshot' => is_array($snapshot) ? ['head' => isset($snapshot['head']) ? (string) $snapshot['head'] : null, 'files' => count((array) ($snapshot['files'] ?? []))] : null,
+            'assessments' => array_values((array) ($data['assessments'] ?? [])),
+            'waivers' => array_map(static fn ($w): array => (array) $w, (array) ($data['waivers'] ?? [])),
+        ];
+    }
+
     /** @return list<array<string, mixed>> */
     public function history(string $missionId): array
     {
@@ -178,7 +195,8 @@ final class MissionRiskMonitor
      */
     private function changedFiles(string $missionId, TaskManager $tasks): ?array
     {
-        $developed = array_filter($tasks->all(), static fn (Task $t): bool => $t->developer && $t->status === Task::DONE);
+        // Du code existe une fois une phase de développement terminée ; une phase en lecture seule (diagnostic : rapport .md seul) n'en produit pas.
+        $developed = array_filter($tasks->all(), fn (Task $t): bool => $t->developer && $t->status === Task::DONE && $this->producesCode($t));
         if ($developed === []) {
             return [];
         }
@@ -207,6 +225,17 @@ final class MissionRiskMonitor
         }
 
         return array_values(array_unique($out));
+    }
+
+    private function producesCode(Task $task): bool
+    {
+        foreach ($task->deliverables as $deliverable) {
+            if (preg_match('#^[A-Za-z0-9_./-]+\.md$#', $deliverable) !== 1) {
+                return true;
+            }
+        }
+
+        return $task->deliverables === [];
     }
 
     private function isJudged(TaskManager $tasks, Task $task): bool
