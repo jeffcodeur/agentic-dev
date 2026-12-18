@@ -182,13 +182,25 @@ final class CorrectionLog
      */
     public function archive(string $mission, int $cycle, array $relativeFiles): array
     {
+        return $this->archiveTo($mission, 'cycle-' . $cycle, $relativeFiles);
+    }
+
+    /**
+     * Même chose pour un autre motif d'invalidation (ex. « risk-1 » : Security rouverte par une réévaluation).
+     *
+     * @param list<string> $relativeFiles
+     *
+     * @return list<string>
+     */
+    public function archiveTo(string $mission, string $folder, array $relativeFiles): array
+    {
         $moved = [];
         foreach (array_unique($relativeFiles) as $relative) {
             $from = $this->state->missionPath($mission, $relative);
             if (!is_file($from)) {
                 continue;
             }
-            $to = 'reports/history/cycle-' . $cycle . '/' . str_replace('/', '__', $relative);
+            $to = 'reports/history/' . $folder . '/' . str_replace('/', '__', $relative);
             Fs::write($this->state->missionPath($mission, $to), (string) file_get_contents($from));
             unlink($from);
             $moved[] = $to;

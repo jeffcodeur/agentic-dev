@@ -14,6 +14,8 @@ use AgenticDev\Core\Evidence\CompletionGate;
 use AgenticDev\Core\Evidence\EvidenceStore;
 use AgenticDev\Core\Orchestration\Orchestrator;
 use AgenticDev\Core\Quality\QualityManager;
+use AgenticDev\Core\Security\MissionRiskMonitor;
+use AgenticDev\Core\Security\SecurityRisk;
 use AgenticDev\Core\State\StateManager;
 use AgenticDev\Core\Workflow\WorkflowEngine;
 use AgenticDev\Detection\ProjectAnalysis;
@@ -124,7 +126,7 @@ final class Agentic
 
     public function orchestrator(): Orchestrator
     {
-        return new Orchestrator($this->state(), $this->workflows(), $this->agents(), $this->budget(), $this->analysis(), $this->completionGate(), $this->git(), new SecurityImpact($this->approvals()));
+        return new Orchestrator($this->state(), $this->workflows(), $this->agents(), $this->budget(), $this->analysis(), $this->completionGate(), $this->git(), new SecurityImpact($this->approvals()), new MissionRiskMonitor($this->state(), new SecurityRisk($this->approvals()), $this->git()));
     }
 
     public function git(): GitState

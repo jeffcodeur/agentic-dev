@@ -9,6 +9,7 @@ use AgenticDev\Core\Budget\BudgetManager;
 use AgenticDev\Core\Correction\CorrectionLog;
 use AgenticDev\Core\Correction\SecurityImpact;
 use AgenticDev\Core\Evidence\CompletionGate;
+use AgenticDev\Core\Security\MissionRiskMonitor;
 use AgenticDev\Core\State\MissionState;
 use AgenticDev\Core\State\StateManager;
 use AgenticDev\Core\Tasks\Task;
@@ -43,6 +44,7 @@ final class Orchestrator
         private readonly ?CompletionGate $gate = null,
         private readonly ?GitState $git = null,
         private readonly ?SecurityImpact $impact = null,
+        private readonly ?MissionRiskMonitor $risk = null,
     ) {
     }
 
@@ -88,6 +90,7 @@ final class Orchestrator
         );
         $tasks = $this->buildTasks($workflow, $flags, $light, $justification);
         $this->state->create($mission, $tasks, $this->renderBrief($mission, $workflow));
+        $this->risk?->begin($mission->id); // instantané Git de départ : base de « quels fichiers cette mission a-t-elle modifiés ? »
 
         $mission->log($now, 'created', $workflow->id);
         if ($light) {
@@ -97,6 +100,9 @@ final class Orchestrator
             if ($task->status === Task::SKIPPED) {
                 $this->state->appendDecision($mission->id, "Phase « {$task->id} » ignorée : {$task->result}");
             }
+        }
+        if ($this->risk !== null) {
+            $this->reassessSecurity($mission, $tasks, 'start');
         }
         $this->refresh($mission, $tasks);
 
@@ -162,6 +168,11 @@ final class Orchestrator
             default => throw new \InvalidArgumentException("Statut inconnu « {$status} » (done|failed|blocked|skipped)."),
         };
         $decisions = [];
+        if ($status === Task::SKIPPED && $tasks->get($taskId)->agent === self::SECURITY_AGENT && Redactor::redact(trim($waiver)) !== '') {
+            // Seule voie de dérogation : écrite, justifiée, liée à l'évaluation en cours (voir reassessSecurity).
+            $this->risk?->recordWaiver($missionId, $taskId, Redactor::redact(trim($waiver)));
+            $this->state->appendDecision($missionId, sprintf('Dérogation Security « %s » liée à la dernière évaluation du risque ; elle tombe si un nouveau risque ferme apparaît : %s', $taskId, Redactor::redact(trim($waiver))));
+        }
         if ($status === Task::DONE && $tasks->get($taskId)->agent === self::SECURITY_AGENT) {
             $this->corrections()->recordValidation($missionId, $taskId, $this->git?->snapshot()); // base de comparaison des rejets futurs
         }
@@ -171,6 +182,9 @@ final class Orchestrator
             }
         }
         $mission->log(Clock::now(), 'task_' . $tasks->get($taskId)->status, $taskId);
+        if ($status === Task::DONE && $this->risk !== null && !in_array($tasks->get($taskId)->agent, ['security-engineer', 'code-reviewer'], true)) {
+            $this->reassessSecurity($mission, $tasks, 'task_done:' . $taskId); // après la décision de P0-3 : elle a pu déjà rouvrir une Security terminée
+        }
         $this->refresh($mission, $tasks);
         foreach ($decisions as [$entry, $decision]) { // après l'écriture des tâches : rejouable sans perte si le processus s'arrête ici
             $this->corrections()->annotate($missionId, (int) $entry['cycle'], ['security_decision' => $decision]);
@@ -178,6 +192,71 @@ final class Orchestrator
         }
 
         return $tasks->get($taskId);
+    }
+
+    /**
+     * Réévalue le risque (description, livrables, fichiers modifiés) et trace le verdict dans risk.json, decisions.md et l'historique.
+     * Une Security ignorée est rouverte dès que le verdict exige Security (`required` ou `unknown`) ; ce qui en dépend
+     * et avait avancé est invalidé, ses rapports archivés. Une Security déjà terminée relève de la logique de P0-3
+     * (instantané pris à sa clôture) : elle n'est pas touchée ici.
+     */
+    private function reassessSecurity(MissionState $mission, TaskManager $tasks, string $trigger): void
+    {
+        if ($this->risk === null) {
+            return;
+        }
+        $verdict = $this->risk->assess($mission, $tasks, $trigger);
+        $mission->log(Clock::now(), 'risk_assessed', $verdict['level'] . ' (' . $trigger . ')');
+        if ($verdict['changed'] || $trigger === 'start') {
+            $this->state->appendDecision($mission->id, sprintf(
+                'Risque de sécurité (%s) : %s — %s%s',
+                $trigger,
+                $verdict['level'],
+                implode(' ; ', array_slice($verdict['reasons'], 0, 3)),
+                $verdict['ignored'] === [] ? '' : sprintf(' [mentions écartées : %d]', count($verdict['ignored'])),
+            ));
+        }
+        if (!$verdict['demands_security']) {
+            return;
+        }
+        foreach ($tasks->all() as $task) {
+            if ($task->agent !== self::SECURITY_AGENT || $task->status !== Task::SKIPPED) {
+                continue;
+            }
+            $waiver = $this->risk->activeWaiver($mission->id, $task->id);
+            if ($waiver !== null) {
+                $fresh = $this->risk->newFirmReasons($waiver, $verdict);
+                if ($fresh === []) {
+                    $this->state->appendDecision($mission->id, sprintf('Security « %s » ignorée par dérogation (%s), maintenue : verdict « %s », aucun nouveau risque ferme (%s).', $task->id, $waiver['reason'], $verdict['level'], $trigger));
+                    continue;
+                }
+                $this->risk->invalidateWaiver($mission->id, $task->id, $trigger);
+                $this->state->appendDecision($mission->id, sprintf('Dérogation Security « %s » invalidée (%s) : nouveau risque ferme — %s', $task->id, $trigger, implode(' ; ', array_slice($fresh, 0, 3))));
+            }
+            $reason = implode(' ; ', array_slice($verdict['reasons'], 0, 3));
+            $stale = [];
+            foreach ($tasks->dependantsOf($task->id) as $id) {
+                $dependant = $tasks->get($id);
+                if (!in_array($dependant->status, [Task::PENDING, Task::SKIPPED], true)) {
+                    if ($this->gate !== null) {
+                        array_push($stale, ...$this->gate->existingDeliverables($mission->id, $dependant));
+                    }
+                    $tasks->reopen($id, sprintf('À refaire : Security « %s » a été rouverte (%s).', $task->id, $trigger), false);
+                }
+            }
+            $tasks->reopen($task->id, sprintf('Rouverte (%s) : verdict « %s » — %s', $trigger, $verdict['level'], $reason), false);
+            $archived = $this->corrections()->archiveTo($mission->id, 'risk-' . count($this->risk->history($mission->id)), $stale);
+            $mission->flags['security_sensitive'] = true;
+            $mission->log(Clock::now(), 'security_reopened', $task->id);
+            $this->state->appendDecision($mission->id, sprintf(
+                'Security « %s » rouverte (%s, verdict « %s ») : %s%s',
+                $task->id,
+                $trigger,
+                $verdict['level'],
+                $reason,
+                $archived === [] ? '' : ' ; rapports archivés : ' . implode(', ', $archived),
+            ));
+        }
     }
 
     /** Phase de validation : tâche non développeur qui a un développeur (non ignoré) en amont. */

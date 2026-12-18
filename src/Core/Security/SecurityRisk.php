@@ -69,13 +69,18 @@ final class SecurityRisk
      *
      * @param array<string, string>  $texts source (« description », « reports/architecture.md »…) => contenu
      * @param list<string>|null      $paths fichiers créés ou modifiés ; [] = aucun à ce stade ; null = indéterminables
+     * @param list<string>           $incomplete sources attendues mais absentes, vides ou manifestement incomplètes (livrables) :
+     *                               leur absence est un doute, jamais une absence de risque
      */
-    public function assess(array $texts, ?array $paths = []): RiskAssessment
+    public function assess(array $texts, ?array $paths = [], array $incomplete = []): RiskAssessment
     {
         $firm = [];
         $doubts = [];
         $ignored = [];
         $informative = false;
+        foreach ($incomplete as $source) {
+            $doubts[sprintf('[analyse] source incomplète : %s', $source)] = true;
+        }
         foreach ($texts as $source => $text) {
             if (trim($text) === '') {
                 continue;
