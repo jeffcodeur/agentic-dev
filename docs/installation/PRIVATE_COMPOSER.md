@@ -1,33 +1,31 @@
 # Distribuer le package en privé avec Composer
 
-Aucun compte ni organisation GitHub n'est supposé : remplacez `<owner>` et `<repo>` par les vôtres.
+Le dépôt privé est `https://github.com/jeffcodeur/agentic-dev`. Les commandes ci-dessous sont à copier telles quelles.
 
 ## 1. Choisir le nom du package
 
 Le nom est déjà défini dans `composer.json` : `"name": "jeffcodeur/agentic-dev"` (minuscules, forme `propriétaire/nom` exigée par Composer). Le namespace PHP `AgenticDev\` n'a pas besoin de changer.
 
-## 2. Publier dans un dépôt GitHub privé
+## 2. Publier une nouvelle version (mainteneur)
 
 ```bash
-git init && git add -A && git commit -m "Agentic Dev 1.0.0"
-gh repo create <owner>/<repo> --private --source=. --push
-git tag v1.0.0 && git push origin v1.0.0
+git push origin main
 ```
 
-(Ces commandes publient du code : à exécuter vous-même, en connaissance de cause.)
+Aucun tag stable n'est encore publié : le tag `v1.0.0` sera posé après la validation manuelle de Cursor.
 
 ## 3. Déclarer le dépôt dans le projet consommateur
 
 ```json
 {
   "repositories": [
-    { "type": "vcs", "url": "git@github.com:<owner>/<repo>.git" }
+    { "type": "vcs", "url": "https://github.com/jeffcodeur/agentic-dev.git" }
   ]
 }
 ```
 
 ```bash
-composer require --dev jeffcodeur/agentic-dev:^1.0
+composer require --dev jeffcodeur/agentic-dev:dev-main
 ```
 
 ## 4. Authentification
@@ -59,13 +57,11 @@ Sous le nom d'essai `acme-test/agentic-dev`, dans un dépôt Git copié hors du 
 
 ## Non vérifié
 
-- **Un vrai dépôt GitHub privé** : aucun n'existe ; ni SSH, ni jeton OAuth GitHub, ni `gh` (absent de la machine) n'ont été testés.
-- Le nom du package est `jeffcodeur/agentic-dev` (défini) ; il reste à créer le dépôt GitHub correspondant.
+- **Dépôt GitHub privé** : installation `dev-main` en HTTPS vérifiée depuis le compte propriétaire (2026-12-18). Non vérifiés : le parcours d'un invité avec jeton en lecture seule, et SSH.
+- Le nom du package est `jeffcodeur/agentic-dev` (défini) ; le dépôt privé GitHub existe.
 - Satis / Private Packagist.
 
-## Avant de publier
+## Avant la première version stable
 
-1. Choisir le nom définitif, le mettre dans `composer.json`.
-2. Remplacer `LICENSE` par la licence voulue.
-3. Créer le dépôt privé et pousser (actions externes, à faire par vous ou sur votre autorisation explicite).
-4. Poser le tag `v1.0.0` **après** la validation manuelle Cursor (voir `docs/VALIDATION_REPORT.md`).
+1. Remplacer `LICENSE` par la licence voulue.
+2. Poser le tag `v1.0.0` **après** la validation manuelle Cursor (voir `docs/VALIDATION_REPORT.md`).

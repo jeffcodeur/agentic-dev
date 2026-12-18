@@ -7,7 +7,8 @@ Prérequis : PHP ≥ 8.2 (avec `json` et `mbstring`), Composer 2. Git recommand�
 Le package est privé : suivez d'abord [PRIVATE_COMPOSER.md](PRIVATE_COMPOSER.md) pour déclarer le dépôt, puis :
 
 ```bash
-composer require --dev jeffcodeur/agentic-dev
+composer config repositories.agentic vcs https://github.com/jeffcodeur/agentic-dev.git
+composer require --dev jeffcodeur/agentic-dev:dev-main
 ```
 
 Le nom du package est `jeffcodeur/agentic-dev` : `jeffcodeur` est le propriétaire (la partie `auteur/` exigée par Composer), `agentic-dev` le nom du projet.

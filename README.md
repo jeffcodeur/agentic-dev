@@ -44,6 +44,14 @@ composer config repositories.agentic vcs https://github.com/jeffcodeur/agentic-d
 composer require --dev jeffcodeur/agentic-dev:dev-main
 ```
 
+> **`vendor/bin/agentic` se tape tel quel** : `vendor/` est le dossier où Composer installe les packages, pas un nom à remplacer. Pour taper moins, créez un raccourci dans votre terminal, puis lancez `agentic doctor`, `agentic status`, etc. depuis la racine du projet :
+>
+> ```bash
+> alias agentic="vendor/bin/agentic"
+> ```
+>
+> (Ajoutez cette ligne à `~/.zshrc` ou `~/.bashrc` pour la garder.)
+
 ### Étape 3 : installer les agents et les vérifier
 
 Toujours en simulation d'abord : rien n'est écrit.
