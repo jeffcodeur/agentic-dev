@@ -17,7 +17,8 @@ final class ApplicationFactory
         return [
             C\InstallCommand::class, C\DoctorCommand::class, C\FeatureCommand::class, C\BugfixCommand::class,
             C\AuditCommand::class, C\ReleaseCommand::class, C\InitCommand::class, C\StatusCommand::class,
-            C\ResumeCommand::class, C\TaskCommand::class, C\CheckCommand::class, C\VerifyCommand::class, C\RejectCommand::class, C\RiskCommand::class, C\ProjectCommand::class, C\UpdateCommand::class,
+            C\ResumeCommand::class, C\TaskCommand::class, C\CheckCommand::class, C\VerifyCommand::class, C\RejectCommand::class, C\RiskCommand::class, C\ProjectCommand::class, C\ExpandCommand::class,
+            C\ProjectStatusCommand::class, C\UpdateCommand::class,
             C\UninstallCommand::class, C\ConfigCommand::class, C\ApproveCommand::class, C\HookPreToolCommand::class,
         ];
     }

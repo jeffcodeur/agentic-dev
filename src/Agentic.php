@@ -13,7 +13,9 @@ use AgenticDev\Core\Correction\SecurityImpact;
 use AgenticDev\Core\Evidence\CompletionGate;
 use AgenticDev\Core\Evidence\EvidenceStore;
 use AgenticDev\Core\Orchestration\Orchestrator;
+use AgenticDev\Core\Project\ModuleExpander;
 use AgenticDev\Core\Project\ModulesValidator;
+use AgenticDev\Core\Project\ProjectStatus;
 use AgenticDev\Core\Quality\QualityManager;
 use AgenticDev\Core\Security\MissionRiskMonitor;
 use AgenticDev\Core\Security\SecurityRisk;
@@ -143,9 +145,24 @@ final class Agentic
 
     public function completionGate(): CompletionGate
     {
+        return new CompletionGate($this->evidence(), $this->git(), $this->state(), $this->modulesValidator());
+    }
+
+    public function modulesValidator(): ModulesValidator
+    {
         $featureWorkflows = array_keys(array_filter($this->workflows()->all(), static fn (Workflow $w): bool => $w->kind === 'feature'));
 
-        return new CompletionGate($this->evidence(), $this->git(), $this->state(), new ModulesValidator($this->state(), new SecurityRisk($this->approvals()), $featureWorkflows));
+        return new ModulesValidator($this->state(), new SecurityRisk($this->approvals()), $featureWorkflows);
+    }
+
+    public function projectStatus(): ProjectStatus
+    {
+        return new ProjectStatus($this->state(), $this->orchestrator(), $this->modulesValidator());
+    }
+
+    public function moduleExpander(): ModuleExpander
+    {
+        return new ModuleExpander($this->state(), $this->orchestrator(), $this->modulesValidator());
     }
 
     public function integrations(): IntegrationRegistry

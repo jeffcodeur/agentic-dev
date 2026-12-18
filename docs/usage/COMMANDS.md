@@ -24,6 +24,9 @@ Forme standalone : `vendor/bin/agentic <cmd>`. Forme Laravel : `php artisan agen
 | `verify <mission> [tâche]` | Lance les contrôles qualité **et enregistre la preuve** dans `evidence.jsonl` ; avec une tâche, dit si ses preuves sont réunies. Code de sortie ≠ 0 si un contrôle échoue ou si aucun n'a pu s'exécuter | `--only=<id>` |
 | `approve` | `list`, `request`, `grant <id> --by=<nom>`, `deny <id> --by=<nom>` | `--mission` |
 | `config [get|set] [clé] [valeur-json]` | Lit/modifie `.agentic/config.json` ; refuse les clés contenant token, secret, password, api_key, credential | — |
+| `project <fichier>` | Project Mode : crée une mission de projet depuis un cahier des charges (`.md`, `.markdown`, `.txt`, 500 Ko au plus, UTF-8 ; secrets masqués dans la copie). Phases : analyse → architecture → modules. S'arrête au plan, aucun développement. Voir [PROJECT_MODE](PROJECT_MODE.md) | `--text="…"` (au lieu du fichier), `--title` |
+| `project:expand <mission>` | Crée une mission `feature` par module du `MODULES.json` validé, **dans l'ordre des dépendances** : seules les missions dont les dépendances sont terminées sont créées ; relancez-la après chaque module terminé. Revalide `MODULES.json` à chaque exécution (même si la phase a été close avec `--waive`). Idempotente : aucun doublon, reprise après interruption. Mode `light` (analyse et architecture déjà faites) | — |
+| `project:status <mission>` | Avancement du projet, en lecture seule et sans IA : phases, modules, exigences, dépendances, missions filles et leur avancement, modules prêts ou en attente (et pourquoi), avertissements de validation et de sécurité | `--json` |
 | `hook:pretool` | Interne : hook Claude Code (lit du JSON sur stdin) | — |
 
 Codes de sortie : `0` succès ; `1` erreur ou conflit.

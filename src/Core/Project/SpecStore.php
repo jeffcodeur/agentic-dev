@@ -39,7 +39,7 @@ final class SpecStore
             'stored_at' => Clock::now(),
         ]));
         $brief = Fs::read($this->state->missionPath($missionId, 'brief.md')) ?? '';
-        Fs::write($this->state->missionPath($missionId, 'brief.md'), rtrim($brief) . "\n\n" . $this->briefSection($spec));
+        Fs::write($this->state->missionPath($missionId, 'brief.md'), rtrim($brief) . "\n\n" . $this->briefSection($spec) . "\n" . ModulesContract::briefSection());
         $this->state->appendDecision($missionId, sprintf(
             'Cahier des charges enregistré (%s, %d mots, %d lignes)%s.',
             $spec->source,

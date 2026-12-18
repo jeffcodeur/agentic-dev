@@ -14,6 +14,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) · Versionneme
 
 - `failed` refusé sur les phases de validation (contournement de `reject`) ; développeur le plus proche déduit sans ambiguïté (bugfix) ; validation Security conservée si la correction ne touche aucun chemin sensible (`SecurityImpact`, instantané Git `snapshot`/`changedSince` pris à la clôture de Security, remplacé à chaque nouvelle validation ; absent ou inexploitable → Security relancée) ; mission jamais `completed` avec une correction ouverte.
 
+- **Project Mode (P0-5)** : `project <fichier>` (ingestion du cahier des charges, workflow `project` : analyse → architecture → modules), contrat `MODULES.json` validé par le code (REQ couverts, dépendances sans cycle, zones de fichiers disjointes, sécurité jamais assouplie), `project:expand` (une mission `feature` par module, par vagues selon les dépendances, idempotente, revalidation à chaque exécution) et `project:status` (lecture seule, `--json`). Instructions des agents `business-analyst`, `software-architect` et `orchestrator` complétées.
+
 ### Compatibilité
 - Les missions existantes (sans `requires`) ne sont pas bloquées.
 

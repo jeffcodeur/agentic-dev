@@ -18,10 +18,12 @@ Sous Laravel (auto-découverte) : `php artisan agentic:install`, `agentic:featur
 
 Puis, dans Claude Code : `/agentic-feature …` ; reprise : `/agentic-resume`.
 
+**Projet complet depuis un cahier des charges** : `vendor/bin/agentic project cahier.md` → agents (analyse, architecture, découpage) → `verify` → relecture → `project:expand` → `project:status`. Guide : [PROJECT_MODE](docs/usage/PROJECT_MODE.md).
+
 ## Ce que ça installe
 
 - 10 agents canoniques (orchestrator, business-analyst, software-architect, backend/frontend-engineer, qa-engineer, security-engineer, code-reviewer, devops-engineer, project-auditor).
-- 5 workflows : feature, bugfix, audit, init, release.
+- 6 workflows : feature, bugfix, audit, init, release et **project** (cahier des charges → modules, voir [Project Mode](docs/usage/PROJECT_MODE.md)).
 - Claude Code : `CLAUDE.md` (bloc), `.claude/{agents,skills,commands,settings.json}` + hook de garde.
 - Cursor : `.cursor/{rules,agents,commands}`.
 - `AGENTS.md` (bloc) partagé, `.agentic/` (configuration, manifeste, missions).
@@ -37,7 +39,7 @@ Jamais d'écrasement silencieux : manifeste avec empreintes, détection de confl
 | Exigences et état | [PRODUCT_REQUIREMENTS](docs/PRODUCT_REQUIREMENTS.md) · [État du projet](docs/PROJECT_STATE.md) · [Compatibilité](docs/COMPATIBILITY.md) · [Rapport de validation](docs/VALIDATION_REPORT.md) · [Sécurité](docs/SECURITY.md) |
 | Architecture | [ARCHITECTURE](docs/architecture/ARCHITECTURE.md) · [CORE_DESIGN](docs/architecture/CORE_DESIGN.md) · [ADAPTER_SYSTEM](docs/architecture/ADAPTER_SYSTEM.md) · [INTEGRATION_SYSTEM](docs/architecture/INTEGRATION_SYSTEM.md) |
 | Installation | [INSTALLATION](docs/installation/INSTALLATION.md) · [PRIVATE_COMPOSER](docs/installation/PRIVATE_COMPOSER.md) |
-| Usage | [COMMANDS](docs/usage/COMMANDS.md) · [FEATURE_WORKFLOW](docs/usage/FEATURE_WORKFLOW.md) · [CUSTOMIZATION](docs/usage/CUSTOMIZATION.md) |
+| Usage | [COMMANDS](docs/usage/COMMANDS.md) · [FEATURE_WORKFLOW](docs/usage/FEATURE_WORKFLOW.md) · [PROJECT_MODE](docs/usage/PROJECT_MODE.md) · [CUSTOMIZATION](docs/usage/CUSTOMIZATION.md) |
 | Développement | [CONTRIBUTING](docs/development/CONTRIBUTING.md) · [RELEASING](docs/development/RELEASING.md) · [CHANGELOG](CHANGELOG.md) |
 | Audit de l'existant | [EXISTING_FRAMEWORK_AUDIT](docs/analysis/EXISTING_FRAMEWORK_AUDIT.md) |
 
