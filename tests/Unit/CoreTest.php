@@ -47,7 +47,7 @@ final class CoreTest extends TestCase
         $workflows = (new Agentic($this->project()))->workflows();
         $ids = array_keys($workflows->all());
         sort($ids);
-        $this->assertSame(['audit', 'bugfix', 'feature', 'init', 'release'], $ids);
+        $this->assertSame(['audit', 'bugfix', 'feature', 'init', 'project', 'release'], $ids);
         $order = $workflows->get('feature')->order();
         $this->assertSame('analysis', $order[0]);
         $this->assertSame('final', end($order));

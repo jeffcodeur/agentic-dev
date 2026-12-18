@@ -1,0 +1,70 @@
+{
+  "id": "project",
+  "name": "Project Workflow",
+  "description": "Cahier des charges complet : analyse, architecture et découpage en modules. S'arrête au plan : aucun développement.",
+  "kind": "project",
+  "schema": 1,
+  "phases": [
+    {
+      "id": "analysis",
+      "agent": "business-analyst",
+      "title": "Analyse du cahier des charges : exigences, règles métier, questions ouvertes",
+      "depends_on": [],
+      "deliverables": [
+        "PRD.md",
+        "BUSINESS_RULES.md",
+        "OPEN_QUESTIONS.md"
+      ],
+      "gate": "Seule phase qui lit spec/SPEC.md en entier. Exigences numérotées (REQ-001…) avec renvoi à leur section source ; hypothèses et questions ouvertes séparées.",
+      "requires": [
+        "deliverables"
+      ]
+    },
+    {
+      "id": "architecture",
+      "agent": "software-architect",
+      "title": "Architecture cible : composants, données, contraintes, risques",
+      "depends_on": [
+        "analysis"
+      ],
+      "deliverables": [
+        "ARCHITECTURE.md"
+      ],
+      "gate": "Part de PRD.md, BUSINESS_RULES.md et OPEN_QUESTIONS.md sans relire SPEC.md. Chaque choix cite les REQ concernés ; alternatives et risques documentés.",
+      "requires": [
+        "deliverables"
+      ]
+    },
+    {
+      "id": "modules",
+      "agent": "orchestrator",
+      "title": "Découpage en modules ordonnés et livrables",
+      "depends_on": [
+        "architecture"
+      ],
+      "deliverables": [
+        "MODULES.md",
+        "MODULES.json"
+      ],
+      "gate": "Part de ARCHITECTURE.md et PRD.md sans relire SPEC.md. Chaque module : objectif, dépendances, zone de fichiers, critères d'acceptation, REQ couverts ; tous les REQ sont couverts.",
+      "requires": [
+        "deliverables"
+      ]
+    },
+    {
+      "id": "final",
+      "agent": "orchestrator",
+      "title": "Validation du plan et rapport",
+      "depends_on": [
+        "modules"
+      ],
+      "deliverables": [
+        "reports/final.md"
+      ],
+      "gate": "Plan relu par un humain : questions ouvertes tranchées ou assumées, découpage validé.",
+      "requires": [
+        "deliverables"
+      ]
+    }
+  ]
+}
