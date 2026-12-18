@@ -51,7 +51,7 @@ final class Workflow
         return new self((string) $data['id'], (string) $data['name'], (string) ($data['description'] ?? ''), (string) ($data['kind'] ?? $data['id']), $phases);
     }
 
-    public const REQUIREMENTS = ['checks', 'deliverables'];
+    public const REQUIREMENTS = ['checks', 'deliverables', 'modules'];
 
     /**
      * @param array<int, mixed> $raw

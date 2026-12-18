@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AgenticDev\Core\Evidence;
 
+use AgenticDev\Core\Project\ModulesValidator;
 use AgenticDev\Core\State\StateManager;
 use AgenticDev\Core\Tasks\Task;
 use AgenticDev\Support\GitState;
@@ -13,6 +14,7 @@ use AgenticDev\Support\GitState;
  * - checks : dernière exécution de `agentic verify` sans échec, avec au moins un contrôle réellement exécuté,
  *   et qui porte sur le code actuel (même empreinte Git ; hors Git : postérieure au démarrage de la tâche).
  * - deliverables : chaque livrable `.md` déclaré existe, non vide, dans le dossier de la mission.
+ * - modules : MODULES.json respecte le contrat et est cohérent avec le PRD (voir ModulesValidator).
  */
 final class CompletionGate
 {
@@ -20,6 +22,7 @@ final class CompletionGate
         private readonly EvidenceStore $evidence,
         private readonly GitState $git,
         private readonly StateManager $state,
+        private readonly ?ModulesValidator $modules = null,
     ) {
     }
 
@@ -39,7 +42,26 @@ final class CompletionGate
             }
         }
 
+        if (in_array('modules', $task->requires, true)) {
+            array_push($missing, ...$this->modulesProblems($mission));
+        }
+
         return $missing;
+    }
+
+    /** @return list<string> */
+    private function modulesProblems(string $mission): array
+    {
+        if ($this->modules === null) {
+            return ['validateur de MODULES.json indisponible'];
+        }
+        $errors = $this->modules->validate($mission)->errors;
+        $problems = array_map(static fn (string $e): string => 'MODULES.json invalide : ' . $e, array_slice($errors, 0, 12));
+        if (count($errors) > 12) {
+            $problems[] = sprintf('… et %d autre(s) erreur(s) de MODULES.json', count($errors) - 12);
+        }
+
+        return $problems;
     }
 
     /** @return list<string> chemins (relatifs à la mission) des livrables `.md` déclarés et introuvables */

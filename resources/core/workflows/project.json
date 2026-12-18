@@ -48,7 +48,8 @@
       ],
       "gate": "Part de ARCHITECTURE.md et PRD.md sans relire SPEC.md. Chaque module : objectif, dépendances, zone de fichiers, critères d'acceptation, REQ couverts ; tous les REQ sont couverts.",
       "requires": [
-        "deliverables"
+        "deliverables",
+        "modules"
       ]
     },
     {

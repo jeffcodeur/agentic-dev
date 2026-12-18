@@ -13,10 +13,12 @@ use AgenticDev\Core\Correction\SecurityImpact;
 use AgenticDev\Core\Evidence\CompletionGate;
 use AgenticDev\Core\Evidence\EvidenceStore;
 use AgenticDev\Core\Orchestration\Orchestrator;
+use AgenticDev\Core\Project\ModulesValidator;
 use AgenticDev\Core\Quality\QualityManager;
 use AgenticDev\Core\Security\MissionRiskMonitor;
 use AgenticDev\Core\Security\SecurityRisk;
 use AgenticDev\Core\State\StateManager;
+use AgenticDev\Core\Workflow\Workflow;
 use AgenticDev\Core\Workflow\WorkflowEngine;
 use AgenticDev\Detection\ProjectAnalysis;
 use AgenticDev\Detection\ProjectAnalyzer;
@@ -141,7 +143,9 @@ final class Agentic
 
     public function completionGate(): CompletionGate
     {
-        return new CompletionGate($this->evidence(), $this->git(), $this->state());
+        $featureWorkflows = array_keys(array_filter($this->workflows()->all(), static fn (Workflow $w): bool => $w->kind === 'feature'));
+
+        return new CompletionGate($this->evidence(), $this->git(), $this->state(), new ModulesValidator($this->state(), new SecurityRisk($this->approvals()), $featureWorkflows));
     }
 
     public function integrations(): IntegrationRegistry
