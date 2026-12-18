@@ -27,7 +27,7 @@ composer format     # vérifie ; `vendor/bin/php-cs-fixer fix` corrige
 
 Les tests créent des projets temporaires (`TestCase::project()`), jamais dans le dépôt.
 
-Test réel d'installation (avant une release) : dans un projet Laravel jetable, `composer config repositories.agentic path <chemin>` puis `composer require --dev <vendor>/agentic-dev:@dev`, `php artisan agentic:install -i claude`, `agentic:feature`, `agentic:uninstall`.
+Test réel d'installation (avant une release) : dans un projet Laravel jetable, `composer config repositories.agentic path <chemin>` puis `composer require --dev jeffcodeur/agentic-dev:@dev`, `php artisan agentic:install -i claude`, `agentic:feature`, `agentic:uninstall`.
 
 ## Ajouter un agent livré
 

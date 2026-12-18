@@ -29,7 +29,7 @@ Détail complet des preuves : [VALIDATION_REPORT](VALIDATION_REPORT.md). Matrice
 - Core indépendant ; intégrations = traductions ; installateur seul à écrire ; aucun lancement automatique de modèle.
 - Le hook reste une défense supplémentaire qui échoue ouvert.
 - `maxTurns` non émis côté Claude (champ non vérifié).
-- `vendor/agentic-dev` = placeholder.
+- Nom Composer : `jeffcodeur/agentic-dev` (défini).
 
 ## Conditions avant de publier 1.0.0
 

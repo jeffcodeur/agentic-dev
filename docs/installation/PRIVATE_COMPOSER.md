@@ -4,7 +4,7 @@ Aucun compte ni organisation GitHub n'est supposé : remplacez `<owner>` et `<re
 
 ## 1. Choisir le nom du package
 
-Dans `composer.json` du package, remplacez `"name": "vendor/agentic-dev"` par `"<votre-vendor>/agentic-dev"` (minuscules). Le namespace PHP `AgenticDev\` n'a pas besoin de changer.
+Le nom est déjà défini dans `composer.json` : `"name": "jeffcodeur/agentic-dev"` (minuscules, forme `propriétaire/nom` exigée par Composer). Le namespace PHP `AgenticDev\` n'a pas besoin de changer.
 
 ## 2. Publier dans un dépôt GitHub privé
 
@@ -27,7 +27,7 @@ git tag v1.0.0 && git push origin v1.0.0
 ```
 
 ```bash
-composer require --dev <votre-vendor>/agentic-dev:^1.0
+composer require --dev jeffcodeur/agentic-dev:^1.0
 ```
 
 ## 4. Authentification
@@ -43,7 +43,7 @@ composer require --dev <votre-vendor>/agentic-dev:^1.0
 ## 5. Alternatives
 
 - **Satis** ou **Private Packagist** : miroir privé, utile pour plusieurs équipes.
-- **Dépôt « path »** (développement local) : `{"type":"path","url":"../agentic-dev","options":{"symlink":false}}`. C'est ce qui a été utilisé pour tester l'installation réelle ; après modification du package, lancez `composer reinstall <vendor>/agentic-dev`, car la copie n'est pas rafraîchie automatiquement.
+- **Dépôt « path »** (développement local) : `{"type":"path","url":"../agentic-dev","options":{"symlink":false}}`. C'est ce qui a été utilisé pour tester l'installation réelle ; après modification du package, lancez `composer reinstall jeffcodeur/agentic-dev`, car la copie n'est pas rafraîchie automatiquement.
 
 ## Ce qui a été vérifié (scénario local, 2026-12-17)
 
@@ -60,7 +60,7 @@ Sous le nom d'essai `acme-test/agentic-dev`, dans un dépôt Git copié hors du 
 ## Non vérifié
 
 - **Un vrai dépôt GitHub privé** : aucun n'existe ; ni SSH, ni jeton OAuth GitHub, ni `gh` (absent de la machine) n'ont été testés.
-- Le **nom définitif** du package : `vendor/agentic-dev` est un placeholder ; c'est à vous de choisir `<votre-vendor>/agentic-dev`.
+- Le nom du package est `jeffcodeur/agentic-dev` (défini) ; il reste à créer le dépôt GitHub correspondant.
 - Satis / Private Packagist.
 
 ## Avant de publier

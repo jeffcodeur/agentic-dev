@@ -1,5 +1,5 @@
 {
-    "name": "vendor/agentic-dev",
+    "name": "jeffcodeur/agentic-dev",
     "description": "Framework d'orchestration de développement logiciel par agents IA (Claude Code, Cursor) pour projets PHP, Laravel et Symfony.",
     "type": "library",
     "license": "proprietary",

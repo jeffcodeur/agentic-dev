@@ -7,10 +7,10 @@ Prérequis : PHP ≥ 8.2 (avec `json` et `mbstring`), Composer 2. Git recommand�
 Le package est privé : suivez d'abord [PRIVATE_COMPOSER.md](PRIVATE_COMPOSER.md) pour déclarer le dépôt, puis :
 
 ```bash
-composer require --dev <vendor>/agentic-dev
+composer require --dev jeffcodeur/agentic-dev
 ```
 
-`<vendor>` est le nom que vous aurez choisi dans `composer.json` du package (placeholder : `vendor`).
+Le nom du package est `jeffcodeur/agentic-dev` : `jeffcodeur` est le propriétaire (la partie `auteur/` exigée par Composer), `agentic-dev` le nom du projet.
 
 ## Dans un projet Laravel
 
@@ -54,7 +54,7 @@ Un fichier existant que le package n'a pas créé, ou modifié à la fois par vo
 ## Mettre à jour
 
 ```bash
-composer update <vendor>/agentic-dev
+composer update jeffcodeur/agentic-dev
 vendor/bin/agentic update --dry-run
 vendor/bin/agentic update
 ```

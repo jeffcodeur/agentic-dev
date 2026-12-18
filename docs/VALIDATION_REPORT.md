@@ -76,7 +76,7 @@ Aucun test **final** en échec. Échecs intermédiaires (corrigés) : ceux list�
 - Installer Claude et Cursor ensemble duplique les commandes dans Cursor (il lit aussi `.claude/`).
 - `--force` fait d'un fichier utilisateur un fichier « géré » (supprimé à la désinstallation s'il n'est plus modifié ; sauvegarde conservée).
 - Dans la mission réelle, la phase `frontend` reste proposée pour une API pure (le projet Laravel a `resources/js`) ; l'orchestrateur humain/agent peut la marquer `skipped` ou utiliser `--no-frontend`.
-- Nom Composer `vendor/agentic-dev` et `LICENSE` provisoires.
+- `LICENSE` provisoire (nom Composer défini : `jeffcodeur/agentic-dev`).
 
 ## 5. Conditions restantes pour publier 1.0.0
 
