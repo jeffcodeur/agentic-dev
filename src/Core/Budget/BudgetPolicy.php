@@ -21,6 +21,8 @@ final class BudgetPolicy
         public readonly int $softDelegationLimit,
         public readonly int $logRetentionDays,
         public readonly bool $splitDevelopers = false,
+        public readonly int $maxHandoffBytes = 3000,
+        public readonly int $maxDesignBytes = 8000,
     ) {
     }
 
@@ -47,6 +49,8 @@ final class BudgetPolicy
             softDelegationLimit: $int('soft_delegation_limit', 6),
             logRetentionDays: $int('log_retention_days', 30),
             splitDevelopers: (bool) ($merged['split_developers'] ?? false),
+            maxHandoffBytes: $int('max_handoff_bytes', 3000),
+            maxDesignBytes: $int('max_design_bytes', 8000),
         );
     }
 }

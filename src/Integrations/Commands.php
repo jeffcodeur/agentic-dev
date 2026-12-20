@@ -15,7 +15,7 @@ final class Commands
      */
     public static function all(): array
     {
-        $follow = "Lis la sortie : elle indique la mission et les tâches à traiter. Pour chaque tâche, délègue à l'agent indiqué, "
+        $follow = "Lis la sortie : elle indique la mission et les tâches à traiter. Pour chaque tâche, délègue à l'agent indiqué en lui transmettant les lignes « Lire » et « Écrire », "
             . 'marque son démarrage et sa fin avec `vendor/bin/agentic task <mission> <tâche> --status …`, '
             . "et ne passe à la suite qu'une fois la tâche clôturée avec un résumé vérifiable. "
             . 'Les tâches de code, de QA et de validation exigent des preuves : lance `vendor/bin/agentic verify <mission> <tâche>` avant de les clôturer. '
@@ -25,7 +25,9 @@ final class Commands
             'agentic-feature' => [
                 'description' => 'Démarre une mission de fonctionnalité (analyse → conception → code → QA → revue)',
                 'takesArguments' => true,
-                'body' => "Crée la mission avec la description fournie :\n\n`vendor/bin/agentic feature \"<description>\"`\n\n{$follow}",
+                'body' => "Crée la mission avec la description fournie :\n\n`vendor/bin/agentic feature \"<description>\"`\n\n"
+                    . "Petit changement (quelques fichiers, aucune règle métier ambiguë, ni schéma de base, ni authentification, droits, paiement ou données personnelles) : "
+                    . "ajoute `--light --justification=\"…\"` pour sauter l'analyse et l'architecture, et dis-le à l'utilisateur. Dans le doute, garde le parcours complet.\n\n{$follow}",
             ],
             'agentic-bugfix' => [
                 'description' => 'Démarre une mission de correction de bug',

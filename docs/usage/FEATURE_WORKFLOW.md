@@ -68,3 +68,9 @@ Quand `qa` ou `review` trouve des défauts, l'orchestrateur exécute `vendor/bin
 - une mission ne peut pas être `completed` tant qu'une correction est ouverte, et un rejet après la validation finale la rouvre (`final` à refaire) ;
 - clôturer la correction exige que **le code ait changé depuis le rejet** et un `verify` frais ;
 - **2 cycles au plus par mission** (`budget.max_rejection_cycles`). Un rejet de plus, ou un rejet sans cible quand plusieurs développeurs sont possibles, **escalade** : la phase est bloquée, `reports/escalation.md` résume l'historique et la décision à prendre. Une escalade ne consomme pas de cycle ; `--allow-extra "raison"` autorise un cycle supplémentaire.
+
+## Passation entre agents
+
+- Chaque phase suivie d'une autre écrit `handoff/<tâche>.md` : décisions, `fichier:ligne` utiles, pièges. La suivante la lit avant d'explorer le code (`resume` l'indique).
+- Limites à la clôture : note 3000 octets (`budget.max_handoff_bytes`), `DESIGN.md` et `IMPLEMENTATION_PLAN.md` 8000 octets (`budget.max_design_bytes`). `0` désactive ; `--waive "raison"` accorde une dérogation tracée.
+- Petit changement : `/agentic-feature` ajoute de lui-même `--light` et le signale ; jamais pour un schéma de base, l'authentification, les droits, le paiement ou des données personnelles.

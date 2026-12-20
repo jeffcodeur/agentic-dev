@@ -93,6 +93,32 @@ final class DetectionAndOrchestrationTest extends TestCase
         $this->assertSame(['planning'], array_map(static fn ($t) => $t->id, $o->next($m->id)));
     }
 
+    public function testHandoffNotesAreAnnouncedAndOversizedDocumentsRefused(): void
+    {
+        $agentic = new Agentic($this->project());
+        $o = $agentic->orchestrator();
+        $id = $o->start('feature', 'Exporter les commandes')->id;
+        $this->assertStringContainsString('handoff/analysis.md (3000 octets au plus', $o->kickoff($id));
+
+        $o->startTask($id, 'analysis');
+        $note = $agentic->state()->missionPath($id, 'handoff/analysis.md');
+        file_put_contents($note, str_repeat('a', 3001));
+        try {
+            $o->report($id, 'analysis', Task::DONE, 'PRD rédigé');
+            $this->fail('note trop longue acceptée');
+        } catch (\DomainException $e) {
+            $this->assertStringContainsString('handoff/analysis.md', $e->getMessage());
+        }
+        file_put_contents($note, 'Voir src/Orders.php:12');
+        $o->report($id, 'analysis', Task::DONE, 'PRD rédigé');
+        $this->assertStringContainsString('Lire avant d\'explorer le code : .agentic/missions/' . $id . '/handoff/analysis.md', $o->kickoff($id));
+
+        $o->startTask($id, 'architecture');
+        file_put_contents($agentic->state()->missionPath($id, 'artifacts/DESIGN.md'), str_repeat('a', 8001));
+        $o->report($id, 'architecture', Task::DONE, 'Conception rédigée', 'Refonte large, détail nécessaire');
+        $this->assertStringContainsString('Dérogation à la taille', (string) file_get_contents($agentic->state()->missionPath($id, 'decisions.md')));
+    }
+
     public function testMissionResumesAfterInterruptionWithoutRedoingDoneWork(): void
     {
         $root = $this->project();

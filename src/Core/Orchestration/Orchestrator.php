@@ -167,6 +167,9 @@ final class Orchestrator
             ));
         }
         $summary = $this->applyEvidenceRule($missionId, $tasks->get($taskId), $status, $summary, Redactor::redact(trim($waiver)));
+        if ($status === Task::DONE) {
+            $summary = $this->applySizeRule($missionId, $mission->workflow, $taskId, $summary, Redactor::redact(trim($waiver)));
+        }
         match ($status) {
             Task::DONE => $tasks->complete($taskId, $summary),
             Task::FAILED => $tasks->fail($taskId, $summary),
@@ -627,6 +630,7 @@ final class Orchestrator
                 $lines[] = sprintf('- [%s] agent « %s » : %s', $t->id, $t->agent, $t->title);
                 $lines[] = "  Démarrer : vendor/bin/agentic task {$mission->id} {$t->id} --status in_progress";
                 $lines[] = "  Clôturer : vendor/bin/agentic task {$mission->id} {$t->id} --status done --summary \"…\"";
+                array_push($lines, ...$this->handoffLines($mission->id, $tasks, $t));
                 foreach ($this->corrections()->pendingFor($mission->id, $t->id) as $c) {
                     $lines[] = sprintf('  Correction %s/%d demandée par « %s » : %s', (string) $c['cycle'], $this->budget->rejectionLimit(), (string) $c['rejected_by'], mb_substr((string) $c['reason'], 0, 300));
                     foreach ((array) ($c['archived'] ?? []) as $path) {
@@ -639,6 +643,75 @@ final class Orchestrator
         $lines[] = 'Reprise : vendor/bin/agentic resume ' . $mission->id;
 
         return implode("\n", $lines) . "\n";
+    }
+
+    /**
+     * Notes de passation : ce que la tâche doit lire (phases en amont) et écrire (si une autre phase la suit).
+     * Elles évitent à chaque agent de réexplorer le dépôt.
+     *
+     * @return list<string>
+     */
+    private function handoffLines(string $missionId, TaskManager $tasks, Task $task): array
+    {
+        $base = '.agentic/missions/' . $missionId . '/';
+        $lines = [];
+        $read = [];
+        foreach ($tasks->ancestorsOf($task->id) as $id) {
+            if (is_file($this->state->missionPath($missionId, "handoff/{$id}.md"))) {
+                $read[] = $base . "handoff/{$id}.md";
+            }
+        }
+        if ($read !== []) {
+            $lines[] = '  Lire avant d\'explorer le code : ' . implode(', ', $read);
+        }
+        $followed = array_filter($tasks->dependantsOf($task->id), static fn (string $id): bool => $tasks->get($id)->status !== Task::SKIPPED);
+        if ($followed !== [] && in_array('edit', $this->agents->get($task->agent)->tools, true)) {
+            $lines[] = sprintf(
+                '  Écrire la note de passation : %shandoff/%s.md (%d octets au plus : décisions, fichiers `fichier:ligne`, pièges ; pas de copie de code)',
+                $base,
+                $task->id,
+                $this->budget->policy->maxHandoffBytes,
+            );
+        }
+
+        return $lines;
+    }
+
+    /**
+     * Ce que les agents suivants reliront doit rester court : note de passation, et en workflow feature
+     * le document de conception et le plan. Dérogation écrite possible ; une limite à 0 désactive le contrôle.
+     */
+    private function applySizeRule(string $missionId, string $workflow, string $taskId, string $summary, string $waiver): string
+    {
+        $limits = ["handoff/{$taskId}.md" => $this->budget->policy->maxHandoffBytes];
+        $documents = match ($workflow === 'feature' ? $taskId : '') {
+            'architecture' => ['DESIGN.md', 'IMPLEMENTATION_PLAN.md', 'reports/architecture.md'],
+            'planning' => ['IMPLEMENTATION_PLAN.md', 'reports/planning.md'],
+            default => [],
+        };
+        foreach ($documents as $document) {
+            $limits[$document] = $limits['artifacts/' . $document] = $this->budget->policy->maxDesignBytes;
+        }
+        $tooLong = [];
+        foreach ($limits as $file => $limit) {
+            $path = $this->state->missionPath($missionId, $file);
+            clearstatcache(true, $path);
+            if ($limit > 0 && is_file($path) && filesize($path) > $limit) {
+                $tooLong[] = sprintf('%s : %d octets (limite %d)', $file, filesize($path), $limit);
+            }
+        }
+        if ($tooLong === []) {
+            return $summary;
+        }
+        if ($waiver === '') {
+            throw new \DomainException(sprintf("Clôture de « %s » refusée, documents trop longs :\n- %s\nRaccourcissez-les (l'essentiel, sans copie de code), ou fournissez --waive \"raison\".", $taskId, implode("\n- ", $tooLong)));
+        }
+        if (mb_strlen($waiver) < 10) {
+            throw new \InvalidArgumentException('La dérogation exige une raison écrite (≥ 10 caractères).');
+        }
+        $this->state->appendDecision($missionId, "Dérogation à la taille des documents pour « {$taskId} » : {$waiver}. " . implode(' ; ', $tooLong));
+
+        return $summary;
     }
 
     /** @return array<string, mixed> */

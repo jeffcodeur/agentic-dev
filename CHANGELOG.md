@@ -5,6 +5,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) · Versionneme
 ## [Non publié]
 
 ### Modifié
+- **Passation entre agents** : notes `handoff/<tâche>.md` annoncées par `resume`, taille limitée à la clôture (note, conception, plan) ; `/agentic-feature` choisit `--light` pour les petits changements. Lancez `update`.
 - **Développeur full stack par défaut** : nouvel agent `fullstack-engineer` et phase `fullstack` ; `bugfix` l'utilise aussi. Backend et frontend séparés avec `feature --split` ou `budget.split_developers`. Après mise à jour du package, lancez `update`.
 
 ### Ajouté

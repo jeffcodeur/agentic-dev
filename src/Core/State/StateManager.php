@@ -60,7 +60,7 @@ final class StateManager
         }
         Fs::write($this->missionPath($state->id, 'brief.md'), $brief);
         Fs::write($this->missionPath($state->id, 'decisions.md'), "# Décisions — {$state->id}\n\n");
-        foreach (['reports', 'artifacts'] as $dir) {
+        foreach (['reports', 'artifacts', 'handoff'] as $dir) {
             Fs::write($this->missionPath($state->id, $dir . '/.gitkeep'), '');
         }
         $this->save($state, $tasks);
