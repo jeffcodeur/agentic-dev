@@ -73,7 +73,7 @@ final class ProjectModeTest extends TestCase
     public function testExistingWorkflowsAreUnchanged(): void
     {
         $wfs = (new Agentic($this->project()))->workflows();
-        $this->assertSame(['analysis', 'architecture', 'planning', 'backend', 'frontend', 'qa', 'security', 'review', 'final'], $wfs->get('feature')->order());
+        $this->assertSame(['analysis', 'architecture', 'planning', 'fullstack', 'backend', 'frontend', 'qa', 'security', 'review', 'final'], $wfs->get('feature')->order());
         $this->assertSame(['detection', 'scoping', 'architecture'], array_slice($wfs->get('init')->order(), 0, 3));
     }
 

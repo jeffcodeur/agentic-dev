@@ -21,7 +21,7 @@ final class CorrectionTest extends TestCase
     {
         $agentic = new Agentic($root);
         $o = $agentic->orchestrator();
-        $id = $o->start('feature', 'Exporter les commandes', ['flags' => ['has_backend' => $backend, 'has_frontend' => $frontend, 'security_sensitive' => false]])->id;
+        $id = $o->start('feature', 'Exporter les commandes', ['split' => true, 'flags' => ['has_backend' => $backend, 'has_frontend' => $frontend, 'security_sensitive' => false]])->id;
         // Dérogation explicite et tracée : sans elle, des fichiers indéterminables (hors Git) rouvrent Security (P0-4).
         $o->report($id, 'security', Task::SKIPPED, 'sans objet', 'Scénario de test sans enjeu de sécurité');
         foreach (['analysis', 'architecture', 'planning'] as $phase) {
@@ -320,7 +320,7 @@ final class CorrectionTest extends TestCase
     {
         $agentic = new Agentic($root);
         $o = $agentic->orchestrator();
-        $id = $o->start('feature', 'Exporter les commandes', ['flags' => ['has_backend' => true, 'has_frontend' => false, 'security_sensitive' => true]])->id;
+        $id = $o->start('feature', 'Exporter les commandes', ['split' => true, 'flags' => ['has_backend' => true, 'has_frontend' => false, 'security_sensitive' => true]])->id;
         foreach (['analysis', 'architecture', 'planning', 'backend'] as $phase) {
             $this->advance($o, $id, $phase);
         }
@@ -368,7 +368,7 @@ final class CorrectionTest extends TestCase
     {
         $agentic = new Agentic($this->project());
         $o = $agentic->orchestrator();
-        $id = $o->start('feature', 'Exporter les commandes')->id;
+        $id = $o->start('feature', 'Exporter les commandes', ['split' => true])->id;
         $o->startTask($id, 'analysis');
         $this->assertSame(Task::FAILED, $o->report($id, 'analysis', Task::FAILED, 'Brief incomplet')->status);
         $this->advance($o, $id, 'analysis');

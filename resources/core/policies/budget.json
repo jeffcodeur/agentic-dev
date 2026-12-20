@@ -18,6 +18,7 @@
     "fable"
   ],
   "require_model_justification": true,
+  "split_developers": false,
   "max_parallel_developers": 2,
   "max_correction_cycles": 3,
   "max_rejection_cycles": 2,

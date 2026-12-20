@@ -1,6 +1,6 @@
 # Agentic Dev
 
-**Développer sans la pression.** Agentic Dev installe dans votre projet PHP, Laravel ou Symfony une équipe d'agents IA (analyste, architecte, développeurs, QA, sécurité, relecteur) et un processus clair pour travailler avec **Claude Code** ou **Cursor**. Chaque travail devient une **mission** : elle garde son état sur le disque, donc vous pouvez l'interrompre et la reprendre sans rien refaire.
+**Développer sans la pression.** Agentic Dev installe dans votre projet PHP, Laravel ou Symfony une équipe d'agents IA (analyste, architecte, développeur full stack, QA, sécurité, relecteur) et un processus clair pour travailler avec **Claude Code** ou **Cursor**. Chaque travail devient une **mission** : elle garde son état sur le disque, donc vous pouvez l'interrompre et la reprendre sans rien refaire.
 
 > **À savoir dès le départ** : les commandes d'Agentic Dev **ne lancent aucun modèle d'IA**. Elles installent les fichiers, créent les missions et vous disent quoi faire ensuite. C'est Claude Code (ou Cursor) qui fait le travail, guidé par ces fichiers.
 
@@ -60,7 +60,7 @@ vendor/bin/agentic doctor
 > Sous **Laravel**, les mêmes commandes existent en `php artisan agentic:install`, `agentic:doctor`, etc.
 
 Ce que ça a ajouté dans votre projet (aucun fichier existant n'est écrasé sans vous le dire) :
-- `.claude/agents/` : les 10 agents ; `.claude/commands/` : les commandes `/agentic-…` ; `.claude/skills/` : les workflows ;
+- `.claude/agents/` : les 11 agents ; `.claude/commands/` : les commandes `/agentic-…` ; `.claude/skills/` : les workflows ;
 - `CLAUDE.md` et `AGENTS.md` : les consignes pour les agents ;
 - `.agentic/` : la configuration et, plus tard, vos missions.
 
@@ -85,6 +85,8 @@ Cette commande n'a **encore rien développé**. Passez maintenant la main à l'I
 ```
 
 L'orchestrateur confie chaque phase au bon agent, dans l'ordre : analyse → architecture → planification → code → QA → (sécurité) → revue → clôture.
+
+Par défaut, **un seul développeur full stack** écrit le code, ce qui convient aux monolithes Laravel et consomme moins. Pour une grosse fonctionnalité avec une API et un front distincts, ajoutez `--split` (un développeur backend et un développeur frontend).
 
 ### Étape 4 : suivre et reprendre
 

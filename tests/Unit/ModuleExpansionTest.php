@@ -349,6 +349,6 @@ final class ModuleExpansionTest extends TestCase
         $this->assertTrue($app->has('project:expand'));
         $this->assertTrue($app->has('agentic:project:expand'));
         $wfs = (new Agentic($this->project()))->workflows();
-        $this->assertSame(['analysis', 'architecture', 'planning', 'backend', 'frontend', 'qa', 'security', 'review', 'final'], $wfs->get('feature')->order());
+        $this->assertSame(['analysis', 'architecture', 'planning', 'fullstack', 'backend', 'frontend', 'qa', 'security', 'review', 'final'], $wfs->get('feature')->order());
     }
 }

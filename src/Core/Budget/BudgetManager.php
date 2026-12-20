@@ -61,6 +61,12 @@ final class BudgetManager
     }
 
     /** Nombre maximal de retours QA/Review vers le développeur, par mission, avant escalade humaine. */
+    /** Vrai si le projet préfère deux développeurs (backend + frontend) au développeur full stack par défaut. */
+    public function splitDevelopers(): bool
+    {
+        return $this->policy->splitDevelopers;
+    }
+
     public function rejectionLimit(): int
     {
         return $this->policy->maxRejectionCycles;

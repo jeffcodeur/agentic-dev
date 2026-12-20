@@ -10,7 +10,7 @@ Forme standalone : `vendor/bin/agentic <cmd>`. Forme Laravel : `php artisan agen
 | `update` | Met à jour en préservant vos fichiers | `--dry-run`, `--force` |
 | `uninstall` | Retire ce que le package a installé | `--dry-run`, `--force`, `--purge-state`, `-y` |
 | `doctor` | Diagnostic : PHP, pile, manifeste, fichiers, outils (`claude`, `cursor` facultatifs) | — |
-| `feature "<desc>"` | Mission de fonctionnalité | `--light --justification="…"`, `--no-backend`, `--no-frontend`, `--security` |
+| `feature "<desc>"` | Mission de fonctionnalité | `--light --justification="…"`, `--split`, `--no-backend`, `--no-frontend`, `--security` |
 | `bugfix "<desc>"` | Mission de correction | idem |
 | `audit` | Mission d'audit en lecture seule | — |
 | `init` | Cartographie d'un projet | — |

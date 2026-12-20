@@ -18,7 +18,7 @@ final class EvidenceTest extends TestCase
     {
         $agentic = new Agentic($root);
         $o = $agentic->orchestrator();
-        $id = $o->start('feature', 'Exporter les commandes')->id;
+        $id = $o->start('feature', 'Exporter les commandes', ['split' => true])->id;
         foreach (['analysis', 'architecture', 'planning'] as $phase) {
             $o->startTask($id, $phase);
             $o->report($id, $phase, Task::DONE, 'ok ' . $phase);
@@ -72,7 +72,7 @@ final class EvidenceTest extends TestCase
     {
         $agentic = new Agentic($this->project());
         $o = $agentic->orchestrator();
-        $id = $o->start('feature', 'Exporter les commandes')->id;
+        $id = $o->start('feature', 'Exporter les commandes', ['split' => true])->id;
         foreach (['analysis', 'architecture', 'planning'] as $phase) {
             $o->startTask($id, $phase);
             $o->report($id, $phase, Task::DONE, 'ok');
@@ -162,9 +162,9 @@ final class EvidenceTest extends TestCase
         $head = (new GitState($root))->head();
         $this->assertNotNull($head);
 
-        $clean = (new Agentic($root))->orchestrator()->start('feature', 'Mission propre')->id;
+        $clean = (new Agentic($root))->orchestrator()->start('feature', 'Mission propre', ['split' => true])->id;
         file_put_contents($root . '/dirty.txt', 'x');
-        $dirty = (new Agentic($root))->orchestrator()->start('feature', 'Mission sale')->id;
+        $dirty = (new Agentic($root))->orchestrator()->start('feature', 'Mission sale', ['split' => true])->id;
 
         $state = (new Agentic($root))->state();
         $this->assertSame($head, $state->load($clean)->baseRef);

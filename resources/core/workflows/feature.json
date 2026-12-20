@@ -43,6 +43,22 @@
       "gate": "Tâches ordonnées, fichiers disjoints entre développeurs, plan de test."
     },
     {
+      "id": "fullstack",
+      "agent": "fullstack-engineer",
+      "title": "Implémentation full stack avec tests",
+      "depends_on": [
+        "planning"
+      ],
+      "deliverables": [
+        "Code et tests"
+      ],
+      "gate": "Tests verts, build front sans régression s'il y en a un ; contrôles qualité sans régression.",
+      "requires": [
+        "checks"
+      ],
+      "when": "fullstack"
+    },
+    {
       "id": "backend",
       "agent": "backend-engineer",
       "title": "Implémentation backend avec tests",
@@ -56,7 +72,7 @@
       "requires": [
         "checks"
       ],
-      "when": "has_backend"
+      "when": "split_backend"
     },
     {
       "id": "frontend",
@@ -72,13 +88,14 @@
       "requires": [
         "checks"
       ],
-      "when": "has_frontend"
+      "when": "split_frontend"
     },
     {
       "id": "qa",
       "agent": "qa-engineer",
       "title": "QA : critères d'acceptation, régression",
       "depends_on": [
+        "fullstack",
         "backend",
         "frontend"
       ],

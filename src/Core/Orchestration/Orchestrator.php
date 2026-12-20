@@ -49,7 +49,7 @@ final class Orchestrator
     }
 
     /**
-     * @param array{light?: bool, justification?: string, flags?: array<string, bool>} $options
+     * @param array{light?: bool, justification?: string, flags?: array<string, bool>, split?: bool} $options
      */
     public function start(string $workflowId, string $description, array $options = []): MissionState
     {
@@ -74,6 +74,13 @@ final class Orchestrator
         foreach ((array) ($options['flags'] ?? []) as $name => $value) {
             $flags[(string) $name] = (bool) $value;
         }
+        // Un seul développeur full stack par défaut ; backend et frontend séparés seulement sur demande.
+        $split = (bool) ($options['split'] ?? $this->budget->splitDevelopers());
+        $hasBackend = (bool) ($flags['has_backend'] ?? true);
+        $hasFrontend = (bool) ($flags['has_frontend'] ?? true);
+        $flags['fullstack'] = !$split && ($hasBackend || $hasFrontend);
+        $flags['split_backend'] = $split && $hasBackend;
+        $flags['split_frontend'] = $split && $hasFrontend;
 
         $now = Clock::now();
         $mission = new MissionState(

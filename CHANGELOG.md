@@ -4,6 +4,9 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) · Versionneme
 
 ## [Non publié]
 
+### Modifié
+- **Développeur full stack par défaut** : nouvel agent `fullstack-engineer` et phase `fullstack` ; `bugfix` l'utilise aussi. Backend et frontend séparés avec `feature --split` ou `budget.split_developers`. Après mise à jour du package, lancez `update`.
+
 ### Ajouté
 - **Complétion fondée sur preuves (P0-1)** : champ `requires` (`checks`, `deliverables`) dans les phases ; `task … --status=done` est refusé sans contrôles qualité verts, exécutés et frais (empreinte Git), ni livrables `.md` présents. Phase à preuves non ignorable à la main. `--waive "raison"` pour déroger, tracé dans `decisions.md`.
 - Commande `verify <mission> [tâche]` : exécute les contrôles et enregistre la preuve (`evidence.jsonl`, identifiants et statuts uniquement).

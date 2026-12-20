@@ -13,8 +13,9 @@ Crée `.agentic/missions/<id>/` (`brief.md`, `state.json`, `tasks.json`, `decisi
 | analysis | business-analyst | — |
 | architecture | software-architect | — |
 | planning | orchestrator | — |
-| backend | backend-engineer | projet avec backend |
-| frontend | frontend-engineer | projet avec frontend |
+| fullstack | fullstack-engineer | **par défaut** |
+| backend | backend-engineer | `--split`, projet avec backend |
+| frontend | frontend-engineer | `--split`, projet avec frontend |
 | qa | qa-engineer | — |
 | security | security-engineer | si sensible (`--security`) |
 | review | code-reviewer | — |
@@ -41,7 +42,7 @@ Chaque phase peut déclarer `requires` dans son workflow JSON :
 | `checks` | Un `vendor/bin/agentic verify <mission> <tâche>` récent, **sans échec**, avec **au moins un contrôle réellement exécuté** (tout « skipped » ne compte pas), et portant sur le **code actuel** (empreinte Git ; hors Git : postérieur au démarrage de la tâche) |
 | `deliverables` | Chaque livrable `.md` déclaré (ex. `reports/qa.md`) existe, non vide, dans le dossier de la mission |
 
-Phases concernées : feature (`backend`, `frontend`, `qa`, `final` : checks ; `qa`, `security`, `review`, `final` : livrables), bugfix (`fix`, `regression` : checks ; `diagnose`, `review` : livrables), audit et release (rapports).
+Phases concernées : feature (`fullstack`, `backend`, `frontend`, `qa`, `final` : checks ; `qa`, `security`, `review`, `final` : livrables), bugfix (`fix`, `regression` : checks ; `diagnose`, `review` : livrables), audit et release (rapports).
 Une phase à preuves ne peut pas non plus être `skipped` à la main. Sans preuves, la clôture est refusée avec la marche à suivre ; `--waive "raison"` (≥ 10 caractères) lève l'exigence et la trace dans `decisions.md`.
 Les phases d'analyse/architecture/planification ne sont pas contrôlées en 1.x (les noms de livrables réels varient) ; les missions créées avant cette fonction ne sont pas bloquées.
 
@@ -56,7 +57,7 @@ La mission mémorise aussi la **référence Git de départ** (`base_ref`) et si 
 
 ## Retours QA / Revue vers le développeur
 
-Quand `qa` ou `review` trouve des défauts, l'orchestrateur exécute `vendor/bin/agentic reject <mission> <phase> --target <backend|frontend> --reason "…"` :
+Quand `qa` ou `review` trouve des défauts, l'orchestrateur exécute `vendor/bin/agentic reject <mission> <phase> --target <fullstack|backend|frontend> --reason "…"` :
 
 - la tâche de développement visée repasse à `pending` ; **toutes les tâches qui en dépendent sont invalidées** (à refaire), les autres ne sont pas touchées ;
 - les rapports devenus obsolètes sont **déplacés** dans `reports/history/cycle-N/` (conservés, mais ils ne valent plus preuve) ;

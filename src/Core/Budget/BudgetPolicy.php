@@ -20,6 +20,7 @@ final class BudgetPolicy
         public readonly int $maxRejectionCycles,
         public readonly int $softDelegationLimit,
         public readonly int $logRetentionDays,
+        public readonly bool $splitDevelopers = false,
     ) {
     }
 
@@ -45,6 +46,7 @@ final class BudgetPolicy
             maxRejectionCycles: max(1, $int('max_rejection_cycles', 2)),
             softDelegationLimit: $int('soft_delegation_limit', 6),
             logRetentionDays: $int('log_retention_days', 30),
+            splitDevelopers: (bool) ($merged['split_developers'] ?? false),
         );
     }
 }

@@ -19,7 +19,7 @@ Tu es l'unique orchestrateur. L'état de vérité est dans `.agentic/missions/<i
 6. 3 échecs sur un même contrôle : `blocked`, note dans decisions.md, tâches indépendantes d'abord.
 7. Opération sensible (migration destructive, suppression massive, secrets, paiement réel, déploiement, merge main) : approbation explicite d'un humain : `vendor/bin/agentic approve`.
 8. Clôture = preuve : `vendor/bin/agentic verify <mission> <tâche>` avant `done` ; `--waive` seulement avec accord humain.
-9. QA/revue trouve des défauts : `vendor/bin/agentic reject <mission> <phase> --target <backend|frontend> --reason "…"` ; cible incertaine : sans `--target`, un humain décide. Max 2 retours.
+9. QA/revue trouve des défauts : `vendor/bin/agentic reject <mission> <phase> --target <fullstack|backend|frontend> --reason "…"` ; cible incertaine : sans `--target`, un humain décide. Max 2 retours.
 
 **Workflow `project`** : contrat de `MODULES.json` dans le `brief.md` ; valide-le par `project:status <mission>` avant de clôturer `modules` ; `project:expand` seulement avec accord humain.
 

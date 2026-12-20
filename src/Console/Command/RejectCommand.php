@@ -21,7 +21,7 @@ final class RejectCommand extends AgenticCommand
             ->addArgument('mission', InputArgument::REQUIRED, 'Identifiant de mission')
             ->addArgument('task', InputArgument::REQUIRED, 'Phase qui rejette (qa, review…)')
             ->addOption('reason', null, InputOption::VALUE_REQUIRED, 'Motif : défauts, emplacements, reproduction (≥ 10 caractères, sans secrets)')
-            ->addOption('target', 't', InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Tâche de développement responsable (backend, frontend) ; sans elle, une responsabilité ambiguë est escaladée à un humain')
+            ->addOption('target', 't', InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Tâche de développement responsable (fullstack, ou backend / frontend) ; sans elle, une responsabilité ambiguë est escaladée à un humain')
             ->addOption('allow-extra', null, InputOption::VALUE_REQUIRED, 'Décision humaine écrite autorisant un cycle au-delà de la limite');
     }
 

@@ -31,7 +31,7 @@ final class MissionRiskTest extends TestCase
     /** @param array<string, bool> $flags */
     private function start(Agentic $agentic, array $flags = ['security_sensitive' => false], string $description = 'Exporter les commandes'): string
     {
-        return $agentic->orchestrator()->start('feature', $description, ['flags' => ['has_backend' => true, 'has_frontend' => false, ...$flags]])->id;
+        return $agentic->orchestrator()->start('feature', $description, ['split' => true, 'flags' => ['has_backend' => true, 'has_frontend' => false, ...$flags]])->id;
     }
 
     private function deliverable(Agentic $agentic, string $id, string $file, ?string $content = null): void
@@ -416,7 +416,7 @@ final class MissionRiskTest extends TestCase
     {
         $agentic = new Agentic($this->project());
         $o = new Orchestrator($agentic->state(), $agentic->workflows(), $agentic->agents(), $agentic->budget(), $agentic->analysis());
-        $id = $o->start('feature', 'Exporter les commandes', ['flags' => ['security_sensitive' => false]])->id;
+        $id = $o->start('feature', 'Exporter les commandes', ['split' => true, 'flags' => ['security_sensitive' => false]])->id;
         $this->assertFileDoesNotExist($agentic->state()->missionPath($id, 'risk.json'));
         $this->assertSame('skipped', $o->tasks($id)->get('security')->status);
     }

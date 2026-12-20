@@ -26,7 +26,8 @@ abstract class MissionCommand extends AgenticCommand
         $this->addArgument('description', static::NEEDS_DESCRIPTION ? InputArgument::REQUIRED : InputArgument::OPTIONAL, 'Description de la mission');
         if (static::WORKFLOW === 'feature') {
             $this->addOption('light', null, InputOption::VALUE_NONE, 'Saute analyse et architecture (fonctionnalité triviale) ; exige --justification')
-                ->addOption('justification', null, InputOption::VALUE_REQUIRED, 'Raison écrite du mode light (≥ 10 caractères)');
+                ->addOption('justification', null, InputOption::VALUE_REQUIRED, 'Raison écrite du mode light (≥ 10 caractères)')
+                ->addOption('split', null, InputOption::VALUE_NONE, 'Deux développeurs (backend + frontend) au lieu du développeur full stack');
         }
         $this->addOption('no-backend', null, InputOption::VALUE_NONE, 'Force : pas de phase backend')
             ->addOption('no-frontend', null, InputOption::VALUE_NONE, 'Force : pas de phase frontend')
@@ -55,6 +56,8 @@ abstract class MissionCommand extends AgenticCommand
                 'light' => static::WORKFLOW === 'feature' && (bool) $input->getOption('light'),
                 'justification' => static::WORKFLOW === 'feature' ? (string) ($input->getOption('justification') ?? '') : '',
                 'flags' => $flags,
+                // Sans l'option, la configuration du projet (budget.split_developers) décide.
+                ...(static::WORKFLOW === 'feature' && $input->getOption('split') ? ['split' => true] : []),
             ]);
         } catch (\InvalidArgumentException $e) {
             $io->error($e->getMessage());

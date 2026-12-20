@@ -17,7 +17,7 @@
     },
     {
       "id": "diagnose",
-      "agent": "backend-engineer",
+      "agent": "fullstack-engineer",
       "title": "Analyse de cause et zone affectée (lecture seule)",
       "depends_on": [
         "reproduce"
@@ -32,7 +32,7 @@
     },
     {
       "id": "fix",
-      "agent": "backend-engineer",
+      "agent": "fullstack-engineer",
       "title": "Correction minimale",
       "depends_on": [
         "diagnose"

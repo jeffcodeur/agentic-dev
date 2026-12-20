@@ -59,10 +59,10 @@ final class DetectionAndOrchestrationTest extends TestCase
     {
         $agentic = new Agentic($this->project()); // pas de frontend
         $o = $agentic->orchestrator();
-        $m = $o->start('feature', 'Ajouter un panier');
+        $m = $o->start('feature', 'Ajouter un panier', ['split' => true]);
         $tasks = $o->tasks($m->id);
         $this->assertSame(Task::SKIPPED, $tasks->get('frontend')->status);
-        $this->assertStringContainsString('has_frontend', $tasks->get('frontend')->result);
+        $this->assertStringContainsString('split_frontend', $tasks->get('frontend')->result);
         $this->assertSame(Task::SKIPPED, $tasks->get('security')->status);
         $this->assertSame(Task::PENDING, $tasks->get('backend')->status);
         $this->assertSame(['analysis'], array_map(static fn ($t) => $t->id, $o->next($m->id)));
@@ -71,7 +71,7 @@ final class DetectionAndOrchestrationTest extends TestCase
     public function testSensitiveDescriptionActivatesSecurityPhase(): void
     {
         $o = (new Agentic($this->project()))->orchestrator();
-        $m = $o->start('feature', 'Ajouter le paiement par carte et le login');
+        $m = $o->start('feature', 'Ajouter le paiement par carte et le login', ['split' => true]);
         $this->assertSame(Task::PENDING, $o->tasks($m->id)->get('security')->status);
     }
 
@@ -97,7 +97,7 @@ final class DetectionAndOrchestrationTest extends TestCase
     {
         $root = $this->project();
         $o = (new Agentic($root))->orchestrator();
-        $id = $o->start('feature', 'Exporter les commandes')->id;
+        $id = $o->start('feature', 'Exporter les commandes', ['split' => true])->id;
         $o->startTask($id, 'analysis');
         $o->report($id, 'analysis', Task::DONE, 'PRD rédigé');
         $o->startTask($id, 'architecture');
@@ -117,7 +117,7 @@ final class DetectionAndOrchestrationTest extends TestCase
     {
         $root = $this->project(['resources/js/a.js' => '', '.agentic/config.json' => '{"budget":{"max_parallel_developers":1}}'], 'laravel');
         $o = (new Agentic($root))->orchestrator();
-        $id = $o->start('feature', 'Page profil')->id;
+        $id = $o->start('feature', 'Page profil', ['split' => true])->id;
         foreach (['analysis', 'architecture', 'planning'] as $phase) {
             $o->startTask($id, $phase);
             $o->report($id, $phase, Task::DONE, 'ok ' . $phase);
@@ -135,7 +135,7 @@ final class DetectionAndOrchestrationTest extends TestCase
     {
         $root = $this->project(['resources/js/a.js' => ''], 'laravel');
         $o = (new Agentic($root))->orchestrator();
-        $id = $o->start('feature', 'Page profil')->id;
+        $id = $o->start('feature', 'Page profil', ['split' => true])->id;
         foreach (['analysis', 'architecture', 'planning'] as $phase) {
             $o->startTask($id, $phase);
             $o->report($id, $phase, Task::DONE, 'ok ' . $phase);
@@ -146,7 +146,7 @@ final class DetectionAndOrchestrationTest extends TestCase
     public function testMissionBlocksAfterThreeFailuresAndNeedsHuman(): void
     {
         $o = (new Agentic($this->project()))->orchestrator();
-        $id = $o->start('feature', 'X feature')->id;
+        $id = $o->start('feature', 'X feature', ['split' => true])->id;
         $o->startTask($id, 'analysis');
         for ($i = 1; $i <= 3; ++$i) {
             $o->report($id, 'analysis', Task::FAILED, "échec {$i}");
@@ -163,5 +163,28 @@ final class DetectionAndOrchestrationTest extends TestCase
         $agentic = new Agentic($this->project(['.agentic/agents/qa-engineer.md' => $custom]));
         $this->assertSame('QA maison', $agentic->agents()->get('qa-engineer')->name);
         $this->assertSame('economy', $agentic->agents()->get('qa-engineer')->tier);
+    }
+
+    public function testUnSeulDeveloppeurFullstackParDefaut(): void
+    {
+        $agentic = new Agentic($this->project(['resources/js/app.js' => ''], 'laravel'));
+        $o = $agentic->orchestrator();
+        $tasks = $o->tasks($o->start('feature', 'Page profil')->id);
+
+        $this->assertSame(Task::PENDING, $tasks->get('fullstack')->status);
+        $this->assertSame('fullstack-engineer', $tasks->get('fullstack')->agent);
+        $this->assertSame(Task::SKIPPED, $tasks->get('backend')->status);
+        $this->assertSame(Task::SKIPPED, $tasks->get('frontend')->status);
+    }
+
+    public function testLaConfigurationPeutSeparerLesDeveloppeurs(): void
+    {
+        $root = $this->project(['resources/js/app.js' => '', '.agentic/config.json' => '{"budget":{"split_developers":true}}'], 'laravel');
+        $o = (new Agentic($root))->orchestrator();
+        $tasks = $o->tasks($o->start('feature', 'Page profil')->id);
+
+        $this->assertSame(Task::SKIPPED, $tasks->get('fullstack')->status);
+        $this->assertSame(Task::PENDING, $tasks->get('backend')->status);
+        $this->assertSame(Task::PENDING, $tasks->get('frontend')->status);
     }
 }

@@ -18,14 +18,14 @@ final class CoreTest extends TestCase
     public function testBundledAgentsLoadAndAreShort(): void
     {
         $agents = AgentRegistry::fromDirectory(Agentic::resources('core/agents'));
-        foreach (['orchestrator', 'business-analyst', 'software-architect', 'backend-engineer', 'frontend-engineer', 'qa-engineer', 'security-engineer', 'code-reviewer', 'devops-engineer'] as $id) {
+        foreach (['orchestrator', 'business-analyst', 'software-architect', 'backend-engineer', 'frontend-engineer', 'fullstack-engineer', 'qa-engineer', 'security-engineer', 'code-reviewer', 'devops-engineer'] as $id) {
             $this->assertTrue($agents->has($id), "agent manquant : {$id}");
         }
         foreach ($agents->all() as $agent) {
             $this->assertLessThan(1800, mb_strlen($agent->instructions), "instructions trop longues : {$agent->id}");
             $this->assertStringContainsString('30 lignes', $agent->instructions);
         }
-        $this->assertSame(['backend-engineer', 'frontend-engineer'], array_map(static fn ($a) => $a->id, $agents->developers()));
+        $this->assertSame(['backend-engineer', 'frontend-engineer', 'fullstack-engineer'], array_map(static fn ($a) => $a->id, $agents->developers()));
     }
 
     public function testDuplicateAgentIsRejectedButOverrideAllowed(): void

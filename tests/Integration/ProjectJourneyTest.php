@@ -230,8 +230,8 @@ final class ProjectJourneyTest extends TestCase
                 }
             }
         }
-        $this->assertCount(10, glob($root . '/.claude/agents/*.md'), 'aucun agent ajouté');
-        $this->assertCount(10, glob($root . '/.cursor/agents/*.md'), 'aucun agent ajouté');
+        $this->assertCount(11, glob($root . '/.claude/agents/*.md'), 'aucun agent ajouté');
+        $this->assertCount(11, glob($root . '/.cursor/agents/*.md'), 'aucun agent ajouté');
     }
 
     public function testBriefCarriesTheContractAndItsExampleIsValid(): void
