@@ -6,7 +6,7 @@
 
 ---
 
-## Le guide en 5 étapes
+## Le guide en 4 étapes
 
 ### Étape 0 : ce qu'il vous faut
 
@@ -16,27 +16,13 @@
 | Composer 2 | installer le package | `composer -V` |
 | Git | recommandé (sauvegardes, suivi des changements) | `git --version` |
 | Claude Code **ou** Cursor | l'outil qui exécutera les agents | `claude --version` |
-| Un accès au dépôt GitHub privé | le package n'est pas public | l'invitation reçue par e-mail |
 
-### Étape 1 : accéder au dépôt privé
-
-Le package est privé. Acceptez d'abord l'invitation GitHub qu'on vous a envoyée. Ensuite, donnez à Composer le droit de lire le dépôt avec un **jeton GitHub** :
-
-1. Sur GitHub : *Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token*. Choisissez uniquement le dépôt `agentic-dev`, avec la permission **Contents : Read-only**.
-2. Enregistrez-le une seule fois sur votre machine :
-
-```bash
-composer config --global github-oauth.github.com <VOTRE_JETON>
-```
-
-Le jeton reste dans votre dossier personnel Composer. **Ne le mettez jamais** dans un projet ni dans Git. (Vous avez une clé SSH GitHub ? Elle marche aussi, avec l'adresse `git@github.com:jeffcodeur/agentic-dev.git` à l'étape suivante. Détails : [PRIVATE_COMPOSER](docs/installation/PRIVATE_COMPOSER.md).)
-
-### Étape 2 : installer le package dans votre projet
+### Étape 1 : installer le package dans votre projet
 
 Placez-vous dans **votre** projet (celui où vous voulez travailler avec les agents), puis :
 
 ```bash
-# Déclare le dépôt privé
+# Indique à Composer où trouver le package (aucun compte ni jeton nécessaire)
 composer config repositories.agentic vcs https://github.com/jeffcodeur/agentic-dev.git
 
 # Installe le package en dépendance de développement
@@ -52,7 +38,7 @@ composer require --dev jeffcodeur/agentic-dev:dev-main
 >
 > (Ajoutez cette ligne à `~/.zshrc` ou `~/.bashrc` pour la garder.)
 
-### Étape 3 : installer les agents et les vérifier
+### Étape 2 : installer les agents et les vérifier
 
 Toujours en simulation d'abord : rien n'est écrit.
 
@@ -69,6 +55,8 @@ vendor/bin/agentic doctor
 
 `doctor` doit finir par **« Aucun problème bloquant »**. Les lignes `[WARN]` (PHPUnit, PHPStan absents…) ne bloquent rien : ce sont des contrôles qualité que votre projet n'a pas encore.
 
+> **Claude Code et Cursor ?** Utilisez `--integration=all`. Installer ensuite une seule des deux **retire les fichiers de l'autre**.
+
 > Sous **Laravel**, les mêmes commandes existent en `php artisan agentic:install`, `agentic:doctor`, etc.
 
 Ce que ça a ajouté dans votre projet (aucun fichier existant n'est écrasé sans vous le dire) :
@@ -76,7 +64,7 @@ Ce que ça a ajouté dans votre projet (aucun fichier existant n'est écrasé sa
 - `CLAUDE.md` et `AGENTS.md` : les consignes pour les agents ;
 - `.agentic/` : la configuration et, plus tard, vos missions.
 
-### Étape 4 : lancer votre première mission
+### Étape 3 : lancer votre première mission
 
 ```bash
 vendor/bin/agentic feature "Ajouter un panier d'achat"
@@ -98,7 +86,7 @@ Cette commande n'a **encore rien développé**. Passez maintenant la main à l'I
 
 L'orchestrateur confie chaque phase au bon agent, dans l'ordre : analyse → architecture → planification → code → QA → (sécurité) → revue → clôture.
 
-### Étape 5 : suivre et reprendre
+### Étape 4 : suivre et reprendre
 
 ```bash
 vendor/bin/agentic status     # où en sont les missions, et la prochaine action
@@ -159,7 +147,7 @@ Guide détaillé : [PROJECT_MODE](docs/usage/PROJECT_MODE.md).
 | `doctor` affiche `[FAIL] Installation — absente` | Vous n'avez pas encore lancé `install` : lancez-le. |
 | `install` dit qu'il ne détecte aucune intégration | Précisez-la : `--integration=claude`, `cursor` ou `all`. |
 | `install` signale un **conflit** sur un fichier | Un fichier du même nom existe déjà et n'a pas été créé par Agentic Dev. Il n'est jamais écrasé en silence : comparez-le à la main, ou ajoutez `--force` (une sauvegarde est faite dans `.agentic/backups/`). |
-| `composer require` demande un mot de passe ou refuse l'accès | Votre accès au dépôt privé n'est pas en place : voir l'étape 1 et [PRIVATE_COMPOSER](docs/installation/PRIVATE_COMPOSER.md). |
+| `composer require` ne trouve pas le package | Vérifiez que vous avez lancé la ligne `composer config repositories.agentic …` de l'étape 1 et gardé `:dev-main`. |
 | `command not found: vendor/bin/agentic` | Lancez la commande depuis la racine de votre projet, après `composer require`. |
 | Une mission semble bloquée | `vendor/bin/agentic status` indique la raison. Après 3 échecs sur une tâche, une **décision humaine** est demandée. |
 
@@ -176,7 +164,7 @@ Une simulation (`--dry-run`) est disponible sur `install`, `update` et `uninstal
 - ❌ Il ne mesure ni les jetons ni les coûts : consultez le tableau de bord de votre fournisseur.
 - ❌ Les hooks de sécurité sont une défense supplémentaire, pas un bac à sable. La vraie protection reste les permissions de l'outil et votre relecture.
 
-**État des tests** : Claude Code est vérifié en session réelle. Cursor n'est vérifié que par analyse des fichiers, sans test dans l'interface. PHP 8.2 et la CI GitHub n'ont pas été exécutés, et l'installation depuis un vrai dépôt GitHub privé n'a pas encore été testée : **vos retours de test sont précieux**, notamment sur ces points.
+**État des tests** : Claude Code est vérifié en session réelle. Cursor n'est vérifié que par analyse des fichiers, sans test dans l'interface. PHP 8.2 et la CI GitHub n'ont pas été exécutés, et l'installation depuis ce dépôt public n'a été testée que sur macOS : **vos retours de test sont précieux**, notamment sur ces points.
 
 ---
 
@@ -184,7 +172,7 @@ Une simulation (`--dry-run`) est disponible sur `install`, `update` et `uninstal
 
 | | |
 |---|---|
-| Démarrer | [INSTALLATION](docs/installation/INSTALLATION.md) · [PRIVATE_COMPOSER](docs/installation/PRIVATE_COMPOSER.md) |
+| Démarrer | [INSTALLATION](docs/installation/INSTALLATION.md) |
 | Utiliser | [COMMANDS](docs/usage/COMMANDS.md) · [FEATURE_WORKFLOW](docs/usage/FEATURE_WORKFLOW.md) · [PROJECT_MODE](docs/usage/PROJECT_MODE.md) · [CUSTOMIZATION](docs/usage/CUSTOMIZATION.md) |
 | Comprendre | [ARCHITECTURE](docs/architecture/ARCHITECTURE.md) · [CORE_DESIGN](docs/architecture/CORE_DESIGN.md) · [ADAPTER_SYSTEM](docs/architecture/ADAPTER_SYSTEM.md) · [INTEGRATION_SYSTEM](docs/architecture/INTEGRATION_SYSTEM.md) |
 | État du projet | [PRODUCT_REQUIREMENTS](docs/PRODUCT_REQUIREMENTS.md) · [PROJECT_STATE](docs/PROJECT_STATE.md) · [COMPATIBILITY](docs/COMPATIBILITY.md) · [VALIDATION_REPORT](docs/VALIDATION_REPORT.md) · [SECURITY](docs/SECURITY.md) |

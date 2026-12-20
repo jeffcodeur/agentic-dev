@@ -4,7 +4,7 @@ Prérequis : PHP ≥ 8.2 (avec `json` et `mbstring`), Composer 2. Git recommand�
 
 ## Installer le package
 
-Le package est privé : suivez d'abord [PRIVATE_COMPOSER.md](PRIVATE_COMPOSER.md) pour déclarer le dépôt, puis :
+Le dépôt est public : aucun compte ni jeton n'est nécessaire.
 
 ```bash
 composer config repositories.agentic vcs https://github.com/jeffcodeur/agentic-dev.git
